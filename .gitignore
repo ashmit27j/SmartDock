@@ -25,3 +25,9 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# ExcelBridge build output
+bridge/out/
+
+# ONNX Runtime fetched by apps/desktop/scripts/fetch-onnxruntime.mjs
+apps/desktop/src-tauri/resources/onnxruntime.dll

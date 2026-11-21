@@ -26,6 +26,17 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  bridge:
+    name: ExcelBridge (.NET build)
+    # Live-COM tests (bridge/tests/live-smoke.mjs) need Excel: run them on a self-hosted runner.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build bridge/ExcelBridge -warnaserror
+
   desktop:
     name: Rust (fmt · clippy · test)
     runs-on: windows-latest

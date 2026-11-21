@@ -15,6 +15,18 @@ AutoExcel includes or is derived from the following open-source software. Full l
 | JetBrains Mono (`@fontsource-variable/jetbrains-mono`) | SIL OFL 1.1 | Formula/code font |
 | Vite | MIT | Desktop frontend build |
 
+## Added in Phase 1
+
+| Component | Licence | Use |
+|---|---|---|
+| Vercel AI SDK (`ai`, `@ai-sdk/openai-compatible`) | Apache-2.0 | Model calls |
+| Zod | MIT | Plan/tool schema validation |
+| tokio, reqwest | MIT | Bridge process I/O, model HTTP |
+| keyring (`keyring` crate) | MIT / Apache-2.0 | API keys in Windows Credential Manager |
+| windows-rs (`windows` crate) | MIT / Apache-2.0 | Excel window tracking (WinEvent hooks) |
+| Microsoft.Office.Interop.Excel (types embedded, not redistributed as a DLL) | Microsoft license | Excel COM type definitions |
+| .NET runtime (self-contained in ExcelBridge) | MIT | Bridge runtime |
+
 ## Planned (add the notice when code is copied or adapted)
 
 | Component | Licence | Phase |
@@ -25,6 +37,5 @@ AutoExcel includes or is derived from the following open-source software. Full l
 | NVIDIA Parakeet TDT 0.6B v3 (model weights) | CC-BY-4.0 — attribution shown in About | 2 |
 | Whisper / whisper.cpp (models + engine) | MIT | 2 |
 | sbroenne/mcp-server-excel — Excel COM operation implementations | MIT | 1 |
-| ClosedXML | MIT | 1 |
-| Vercel AI SDK (`ai`) and providers | Apache-2.0 | 1 |
+| ClosedXML (file mode) | MIT | later |
 | Radix UI, dnd-kit, cmdk, Zustand | MIT | 3–4 |
