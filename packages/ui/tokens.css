@@ -1,0 +1,75 @@
+/*
+ * AutoExcel design tokens — single source of truth for the desktop app and website.
+ * Values come from §8 of docs/AutoExcel-Implementation-Plan.md.
+ * Theme is selected with data-theme="dark" | "light" on <html>; light is the fallback.
+ */
+
+:root {
+  /* Typography */
+  --ae-font-sans:
+    "Inter Variable", "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --ae-font-mono: "JetBrains Mono Variable", "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+
+  /* Shape */
+  --ae-radius-control: 6px;
+  --ae-radius-card: 10px;
+  --ae-radius-panel: 14px;
+
+  /* Motion */
+  --ae-duration-fast: 120ms;
+  --ae-duration: 180ms;
+  --ae-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --ae-bg: #ffffff;
+  --ae-surface: #f7f8f7;
+  --ae-surface-2: #ffffff;
+  --ae-border: #e3e6e4;
+  --ae-grid-line: #eef1ef;
+  --ae-text: #1b1d1c;
+  --ae-text-muted: #5f6661;
+  --ae-accent: #107c41;
+  --ae-accent-hover: #0e6b38;
+  --ae-accent-strong: #185c37;
+  --ae-accent-subtle: #e7f4ec;
+  /* Label colour on an accent fill: white on #107C41 = 5.3:1 */
+  --ae-on-accent: #ffffff;
+  --ae-danger: #c42b1c;
+  --ae-warning: #9d5d00;
+  --ae-info: #0f6cbd;
+  --ae-shadow-elevated: 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 20px rgb(0 0 0 / 0.08);
+  --ae-mic-glow: 0 0 0 4px rgb(16 124 65 / 0.16), 0 0 18px rgb(16 124 65 / 0.35);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ae-bg: #1a1b1c;
+  --ae-surface: #222325;
+  --ae-surface-2: #2a2b2e;
+  --ae-border: #36383b;
+  --ae-grid-line: #2c2e30;
+  --ae-text: #ecedee;
+  --ae-text-muted: #a1a5a9;
+  --ae-accent: #21a366;
+  --ae-accent-hover: #33c481;
+  --ae-accent-strong: #107c41;
+  --ae-accent-subtle: rgb(33 163 102 / 0.14);
+  /* White on #21A366 is only ~3:1 — dark label text gives 5.3:1 */
+  --ae-on-accent: #1a1b1c;
+  --ae-danger: #f2665c;
+  --ae-warning: #f2c14e;
+  --ae-info: #6cb8f6;
+  /* Dark theme elevates by surface colour + 1px borders, no shadows */
+  --ae-shadow-elevated: none;
+  --ae-mic-glow: 0 0 0 4px rgb(33 163 102 / 0.18), 0 0 18px rgb(51 196 129 / 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ae-duration-fast: 0ms;
+    --ae-duration: 0ms;
+  }
+}

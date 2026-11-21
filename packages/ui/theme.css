@@ -1,0 +1,44 @@
+/*
+ * Tailwind v4 "preset": maps the AutoExcel tokens onto Tailwind theme variables.
+ * Import after `@import "tailwindcss";` and `@import "@autoexcel/ui/tokens.css";`.
+ * Utilities: bg-bg, bg-surface, bg-surface-2, border-border, text-fg, text-muted,
+ * bg-accent, text-on-accent, bg-accent-subtle, text-danger, font-mono, rounded-card, …
+ */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--ae-bg);
+  --color-surface: var(--ae-surface);
+  --color-surface-2: var(--ae-surface-2);
+  --color-border: var(--ae-border);
+  --color-grid: var(--ae-grid-line);
+  --color-fg: var(--ae-text);
+  --color-muted: var(--ae-text-muted);
+  --color-accent: var(--ae-accent);
+  --color-accent-hover: var(--ae-accent-hover);
+  --color-accent-strong: var(--ae-accent-strong);
+  --color-accent-subtle: var(--ae-accent-subtle);
+  --color-on-accent: var(--ae-on-accent);
+  --color-danger: var(--ae-danger);
+  --color-warning: var(--ae-warning);
+  --color-info: var(--ae-info);
+
+  --font-sans: var(--ae-font-sans);
+  --font-mono: var(--ae-font-mono);
+
+  --radius-control: var(--ae-radius-control);
+  --radius-card: var(--ae-radius-card);
+  --radius-panel: var(--ae-radius-panel);
+
+  --shadow-elevated: var(--ae-shadow-elevated);
+  --shadow-mic-glow: var(--ae-mic-glow);
+
+  --ease-ae: var(--ae-ease);
+  --default-transition-duration: var(--ae-duration-fast);
+  --default-transition-timing-function: var(--ae-ease);
+
+  /* Type scale from §8: 12 / 13 (default UI) / 14 / 16 / 20 / 28 / 40 / 56 */
+  --text-ui: 13px;
+  --text-ui--line-height: 18px;
+}

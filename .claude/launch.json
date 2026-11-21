@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "website",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@autoexcel/website", "dev"],
+      "port": 3000
+    },
+    {
+      "name": "desktop-ui",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@autoexcel/desktop", "dev"],
+      "port": 1420
+    }
+  ]
+}

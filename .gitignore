@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# Rust / Tauri
+target/
+apps/desktop/src-tauri/gen/
+
+# .NET (ExcelBridge, Phase 1)
+bin/
+obj/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

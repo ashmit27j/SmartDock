@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@import "@autoexcel/ui/tokens.css";
+@import "@autoexcel/ui/theme.css";
+
+@source "../../../packages/ui/src";
+
+/* The overlay window is transparent; only the pill itself is painted. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--ae-font-sans);
+  font-size: 13px;
+  color: var(--ae-text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}

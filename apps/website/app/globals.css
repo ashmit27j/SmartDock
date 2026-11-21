@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@import "@autoexcel/ui/tokens.css";
+@import "@autoexcel/ui/theme.css";
+
+@source "../../../packages/ui/src";
+
+html {
+  background: var(--ae-bg);
+}
+
+body {
+  background: var(--ae-bg);
+  color: var(--ae-text);
+  font-family: var(--ae-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Faint spreadsheet grid behind the hero (§9). */
+.grid-backdrop {
+  background-image:
+    linear-gradient(to right, var(--ae-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ae-grid-line) 1px, transparent 1px);
+  background-size: 96px 28px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 35%, transparent 75%);
+}
