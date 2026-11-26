@@ -17,6 +17,18 @@ export {
   undoRun,
   verifyRun,
 } from "./agent";
+export {
+  type Ambiguity,
+  buildVocabulary,
+  cleanUtterance,
+  composeTask,
+  formatTaskSpec,
+  needsConfirm,
+  type Reference,
+  resolveAmbiguity,
+  type TaskSpec,
+  type TaskTarget,
+} from "./composer";
 export { OP_BY_NAME, OPS, type OpName, opCatalogue, type Risk } from "./ops";
 export { extractJson, type Plan, PlanError, type PlanStep, parsePlan, planRisk } from "./plan";
 export { buildInstructions, buildPrompt, type Snapshot } from "./prompt";

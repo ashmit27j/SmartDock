@@ -1,3 +1,4 @@
+import { formatTaskSpec, type TaskSpec } from "./composer";
 import { opCatalogue } from "./ops";
 
 export interface Snapshot {
@@ -40,7 +41,7 @@ Rules:
 }
 
 /** Compact workbook context: the model sees structure and a small sample, never the whole sheet. */
-export function buildPrompt(request: string, snapshot: Snapshot): string {
+export function buildPrompt(request: string, snapshot: Snapshot, spec?: TaskSpec): string {
   const lines: string[] = [];
   lines.push(`Workbook: ${snapshot.workbook ?? "(none open)"}`);
   if (snapshot.activeSheet) lines.push(`Active sheet: ${snapshot.activeSheet}`);
@@ -70,7 +71,10 @@ export function buildPrompt(request: string, snapshot: Snapshot): string {
       for (const row of p.sampleRows.slice(0, 12)) lines.push(`  ${JSON.stringify(row)}`);
     }
   }
-  lines.push(`\nUser request: ${request.trim()}`);
+  if (spec) {
+    lines.push("\nTask (composed from the user's words and grounded against this workbook):");
+    lines.push(formatTaskSpec(spec));
+  } else lines.push(`\nUser request: ${request.trim()}`);
   return lines.join("\n");
 }
 

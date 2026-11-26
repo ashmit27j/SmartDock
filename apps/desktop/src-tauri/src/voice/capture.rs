@@ -153,12 +153,7 @@ fn open_stream(
     macro_rules! build {
         ($t:ty) => {{
             let mut sink = sink;
-            device.build_input_stream(
-                cfg,
-                move |data: &[$t], _: &_| sink.push(data),
-                err_fn,
-                None,
-            )
+            device.build_input_stream(cfg, move |data: &[$t], _: &_| sink.push(data), err_fn, None)
         }};
     }
     let stream = match format {

@@ -138,7 +138,10 @@ pub async fn download(
 
     for f in spec.files {
         let dest = models_dir.join(f.path);
-        if std::fs::metadata(&dest).map(|m| m.len() == f.size).unwrap_or(false) {
+        if std::fs::metadata(&dest)
+            .map(|m| m.len() == f.size)
+            .unwrap_or(false)
+        {
             done_bytes += f.size;
             progress(report(done_bytes, "downloading", f.path));
             continue;
@@ -196,6 +199,41 @@ pub async fn download(
     Ok(())
 }
 
+/// Re-hash every installed file and delete any that no longer match its pinned SHA-256, so
+/// `installed()` turns false and the UI offers a fresh download. Sizes alone can't catch a file
+/// damaged after download (e.g. zeroed blocks after a crash). Returns the removed paths.
+pub fn remove_damaged(spec: &ModelSpec, models_dir: &Path) -> Vec<&'static str> {
+    spec.files
+        .iter()
+        .filter(|f| {
+            let p = models_dir.join(f.path);
+            match sha256_file(&p) {
+                Ok(digest) if digest != f.sha256 => {
+                    log::warn!("{} is damaged (sha256 {digest}); removing it", f.path);
+                    std::fs::remove_file(&p).is_ok()
+                }
+                _ => false,
+            }
+        })
+        .map(|f| f.path)
+        .collect()
+}
+
+fn sha256_file(path: &Path) -> std::io::Result<String> {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        let n = file.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(hex(&hasher.finalize()))
+}
+
 /// Remove a model's own files (the shared VAD stays).
 pub fn delete(spec: &ModelSpec, models_dir: &Path) -> std::io::Result<()> {
     let dir = models_dir.join(spec.dir);
@@ -234,6 +272,9 @@ mod tests {
 
     #[test]
     fn hex_encodes() {
-        assert_eq!(hex(&Sha256::digest(b"abc")), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assert_eq!(
+            hex(&Sha256::digest(b"abc")),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
     }
 }

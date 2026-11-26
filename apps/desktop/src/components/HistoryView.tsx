@@ -37,6 +37,7 @@ export function HistoryView({
             {new Date(e.at).toLocaleString()} · {e.workbook} · {e.model} ·{" "}
             {(e.durationMs / 1000).toFixed(1)}s · {e.tokens.input + e.tokens.output} tokens
             {e.status === "partial" ? " · stopped early" : ""}
+            {e.source === "voice" ? " · spoken" : ""}
           </p>
         </li>
       ))}

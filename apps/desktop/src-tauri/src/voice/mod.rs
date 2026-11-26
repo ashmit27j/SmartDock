@@ -64,6 +64,51 @@ pub fn init_runtime(extra_dirs: &[PathBuf]) -> Result<(), String> {
         .clone()
 }
 
+// ---------- CPU scheduling ----------
+
+/// Stop Windows from throttling speech recognition. The overlay is almost never the foreground
+/// window (Excel keeps focus while you speak), so Windows may treat it as background work and
+/// throttle it (EcoQoS); on an i7-12700F that once turned a 5-second utterance into ~8 s.
+/// Opting out of execution-speed throttling removes that case (re-measured with a game in the
+/// foreground: ~9.5 s per clip without it, ~2.1 s with it). Call before the model loads.
+///
+/// Limiting the process to performance cores was also tried and removed: re-measured on the
+/// same CPU it was the slowest setup (~2.5 s vs ~1.6–1.8 s per clip), most likely because
+/// ONNX Runtime then sizes and pins its thread pool to hyper-threads that share cores.
+///
+/// This is the Rust core only (the UI runs in WebView2's own processes), and it idles between
+/// utterances. Set `AUTOEXCEL_ALLOW_THROTTLING=1` to leave the Windows default in place.
+pub fn disable_power_throttling() {
+    #[cfg(windows)]
+    {
+        use windows::Win32::System::Threading::{
+            GetCurrentProcess, ProcessPowerThrottling, SetProcessInformation,
+            PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+            PROCESS_POWER_THROTTLING_STATE,
+        };
+
+        if std::env::var_os("AUTOEXCEL_ALLOW_THROTTLING").is_some() {
+            return;
+        }
+        let state = PROCESS_POWER_THROTTLING_STATE {
+            Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+            ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+            StateMask: 0, // take control of the policy, and turn throttling off
+        };
+        // SAFETY: pseudo-handle for this process and a correctly sized, initialised struct.
+        if let Err(e) = unsafe {
+            SetProcessInformation(
+                GetCurrentProcess(),
+                ProcessPowerThrottling,
+                std::ptr::from_ref(&state).cast(),
+                std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+            )
+        } {
+            log::warn!("couldn't opt out of power throttling: {e}");
+        }
+    }
+}
+
 // ---------- engine (shared by the app and the bench example) ----------
 
 pub struct Engine {
@@ -90,6 +135,9 @@ pub struct Transcript {
     pub speech_ms: u64,
     /// Resample + VAD + model, i.e. the wait after the key is released.
     pub process_ms: u64,
+    /// Breakdown of `process_ms`: silence trimming, then the speech model.
+    pub vad_ms: u64,
+    pub model_ms: u64,
     pub source: String,
 }
 
@@ -107,6 +155,7 @@ pub fn transcribe(
         Some(p) => dsp::trim_with_silero(&pcm, p).unwrap_or(pcm),
         None => pcm,
     };
+    let vad_ms = t0.elapsed().as_millis() as u64;
     let speech_ms = speech.len() as u64 * 1000 / dsp::TARGET_RATE as u64;
     if speech_ms < MIN_SPEECH.as_millis() as u64 {
         return Ok(Transcript {
@@ -114,9 +163,12 @@ pub fn transcribe(
             audio_ms,
             speech_ms,
             process_ms: t0.elapsed().as_millis() as u64,
+            vad_ms,
+            model_ms: 0,
             source: String::new(),
         });
     }
+    let t1 = Instant::now();
     let result = engine
         .model
         .transcribe(&speech, &TranscribeOptions::default())
@@ -126,8 +178,24 @@ pub fn transcribe(
         audio_ms,
         speech_ms,
         process_ms: t0.elapsed().as_millis() as u64,
+        vad_ms,
+        model_ms: t1.elapsed().as_millis() as u64,
         source: String::new(),
     })
+}
+
+/// After a failed load, check the files on disk: a damaged model is removed so the user is
+/// offered a fresh download instead of the same parse error on every attempt.
+fn explain_load_failure(models_dir: &Path, spec: &ModelSpec, err: String) -> String {
+    let removed = models::remove_damaged(spec, models_dir);
+    if removed.is_empty() {
+        err
+    } else {
+        format!(
+            "The speech model on disk was damaged ({}), so it was removed. Download it again in Settings → Voice.",
+            removed.join(", ")
+        )
+    }
 }
 
 // ---------- app state ----------
@@ -191,6 +259,7 @@ pub struct VoiceStatus {
 
 impl Voice {
     pub fn new(app: AppHandle) -> Self {
+        disable_power_throttling();
         let models_dir = std::env::var("AUTOEXCEL_MODELS")
             .map(PathBuf::from)
             .or_else(|_| app.path().app_local_data_dir().map(|d| d.join("models")))
@@ -276,7 +345,7 @@ impl Voice {
                 }
                 Err(err) => {
                     state.store(ENGINE_ERROR, Ordering::SeqCst);
-                    log::warn!("{err}");
+                    log::warn!("{}", explain_load_failure(&dir, spec, err));
                     let _ = app.emit_to(PILL_LABEL, "voice-engine", "error");
                 }
             }
@@ -284,10 +353,7 @@ impl Voice {
     }
 
     pub fn is_recording(&self) -> bool {
-        self.recorder
-            .lock()
-            .map(|r| r.is_some())
-            .unwrap_or(false)
+        self.recorder.lock().map(|r| r.is_some()).unwrap_or(false)
     }
 
     pub fn start(&self, source: &str) {
@@ -345,7 +411,10 @@ impl Voice {
                     t.source = source;
                     this.emit("voice-transcript", t);
                 }
-                Ok(_) => this.error("no_speech", "Didn't catch that — hold the key while you speak."),
+                Ok(_) => this.error(
+                    "no_speech",
+                    "Didn't catch that — hold the key while you speak.",
+                ),
                 Err(e) => this.error("engine", e),
             }
         });
@@ -367,7 +436,8 @@ impl Voice {
         let mut guard = self.engine.lock().unwrap_or_else(|p| p.into_inner());
         if guard.is_none() {
             // Warm-up hasn't finished (or failed): load now, holding the lock.
-            let e = Engine::load(&self.models_dir, Self::spec())?;
+            let e = Engine::load(&self.models_dir, Self::spec())
+                .map_err(|err| explain_load_failure(&self.models_dir, Self::spec(), err))?;
             self.engine_state.store(ENGINE_READY, Ordering::SeqCst);
             *guard = Some(e);
         }

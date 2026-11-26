@@ -1,7 +1,9 @@
+import type { TaskSpec } from "@autoexcel/agent";
 import { planRisk } from "@autoexcel/agent";
 import { Button } from "@autoexcel/ui";
 import { AlertTriangle, CheckCircle2, HelpCircle, LoaderCircle, Undo2, Wrench } from "lucide-react";
 import type { Phase } from "../useAgent";
+import { ConfirmCard } from "./ConfirmCard";
 import { PlanCard, RiskBadge } from "./PlanCard";
 
 const FRIENDLY: Record<string, string> = {
@@ -9,11 +11,13 @@ const FRIENDLY: Record<string, string> = {
   bridge_missing:
     "The Excel bridge isn't installed. Build it with: dotnet build bridge/ExcelBridge",
   no_desktop: "Run inside the AutoExcel desktop app to reach Excel.",
+  no_speech: "Didn't catch that. Hold the mic (or Ctrl+Alt+Space) while you speak.",
 };
 
 export function RunView({
   phase,
   onApply,
+  onConfirm,
   onCancel,
   onUndo,
   onRepair,
@@ -21,6 +25,7 @@ export function RunView({
 }: {
   phase: Exclude<Phase, { kind: "idle" }>;
   onApply: () => void;
+  onConfirm: (spec: TaskSpec) => void;
   onCancel: () => void;
   onUndo: (runId: string) => void;
   onRepair: () => void;
@@ -38,6 +43,17 @@ export function RunView({
         </div>
       );
 
+    case "confirm":
+      return (
+        <ConfirmCard
+          spec={phase.spec}
+          snap={phase.snap}
+          heardMs={phase.heardMs}
+          onConfirm={onConfirm}
+          onCancel={onCancel}
+        />
+      );
+
     case "question":
       return (
         <div className="rounded-card border border-border bg-surface-2 p-3">
@@ -52,9 +68,11 @@ export function RunView({
       );
 
     case "error": {
+      const isVoice = ["mic", "engine", "no_model"].includes(phase.errorKind);
       const isModel =
-        /connect|model|HTTP|API key|took too long/i.test(phase.message) &&
-        !phase.errorKind.startsWith("excel");
+        isVoice ||
+        (/connect|model|HTTP|API key|took too long/i.test(phase.message) &&
+          !phase.errorKind.startsWith("excel"));
       return (
         <div className="rounded-card border border-border bg-surface-2 p-3">
           <p className="flex items-start gap-2 text-ui text-fg">
@@ -67,7 +85,7 @@ export function RunView({
             </Button>
             {isModel && (
               <Button size="sm" variant="ghost" onClick={onOpenSettings}>
-                Model settings
+                {isVoice ? "Voice settings" : "Model settings"}
               </Button>
             )}
           </div>

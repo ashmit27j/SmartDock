@@ -7,7 +7,15 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,7 +37,8 @@ console.log(`Fetching ONNX Runtime ${VERSION} (one time, ~125 MB package)…`);
 const res = await fetch(PKG_URL);
 if (!res.ok) throw new Error(`Download failed: HTTP ${res.status} for ${PKG_URL}`);
 const pkg = Buffer.from(await res.arrayBuffer());
-if (sha256(pkg) !== PKG_SHA256) throw new Error("ONNX Runtime package checksum mismatch — aborting.");
+if (sha256(pkg) !== PKG_SHA256)
+  throw new Error("ONNX Runtime package checksum mismatch — aborting.");
 
 const work = mkdtempSync(join(tmpdir(), "autoexcel-ort-"));
 try {

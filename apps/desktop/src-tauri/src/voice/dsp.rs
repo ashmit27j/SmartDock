@@ -24,7 +24,8 @@ pub fn resample(input: &[f32], from: u32, to: u32) -> Vec<f32> {
     }
     const HALF_TAPS: i64 = 24;
     let ratio = from as f64 / to as f64; // input samples per output sample
-    let cutoff = 0.95 * (to.min(from) as f64) / from as f64; // cycles per input sample (≤ 0.5)
+                                         // 95% of the lower Nyquist frequency, in cycles per input sample (≤ 0.475).
+    let cutoff = 0.95 * 0.5 * (to.min(from) as f64) / from as f64;
     let out_len = ((input.len() as f64) / ratio).floor() as usize;
     let scale = if ratio > 1.0 { ratio } else { 1.0 };
     let half_width = HALF_TAPS as f64 * scale;
@@ -46,7 +47,11 @@ pub fn resample(input: &[f32], from: u32, to: u32) -> Vec<f32> {
             acc += input[n as usize] as f64 * k;
             norm += k;
         }
-        out.push(if norm.abs() > 1e-9 { (acc / norm) as f32 } else { 0.0 });
+        out.push(if norm.abs() > 1e-9 {
+            (acc / norm) as f32
+        } else {
+            0.0
+        });
     }
     out
 }
@@ -130,6 +135,10 @@ mod tests {
         audio.extend(vec![0.0; 32_000]);
         let out = trim(&audio, Box::new(EnergyVad::new(480, 0.05)));
         // 1 s of speech plus at most ~450 ms of prefill and ~450 ms of hangover.
-        assert!(out.len() >= 16_000 && out.len() < 16_000 + 16_000, "{}", out.len());
+        assert!(
+            out.len() >= 16_000 && out.len() < 16_000 + 16_000,
+            "{}",
+            out.len()
+        );
     }
 }

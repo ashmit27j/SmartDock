@@ -47,6 +47,8 @@ export interface HistoryEntry {
   at: string;
   durationMs: number;
   tokens: { input: number; output: number };
+  /** Set when the request was spoken. */
+  source?: "voice";
 }
 
 export function loadHistory(): HistoryEntry[] {
@@ -55,4 +57,15 @@ export function loadHistory(): HistoryEntry[] {
 
 export function saveHistory(entries: HistoryEntry[]): void {
   write(HISTORY_KEY, entries.slice(0, 50));
+}
+
+const MIC_KEY = "ae-mic-device";
+
+/** Chosen microphone id, or null for the system default. */
+export function loadMicDevice(): string | null {
+  return read<string | null>(MIC_KEY, null);
+}
+
+export function saveMicDevice(id: string | null): void {
+  write(MIC_KEY, id);
 }

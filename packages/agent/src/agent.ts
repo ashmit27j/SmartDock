@@ -1,3 +1,4 @@
+import type { TaskSpec } from "./composer";
 import { type Plan, PlanError, type PlanStep, parsePlan } from "./plan";
 import { buildInstructions, buildPrompt, buildRepairPrompt, type Snapshot } from "./prompt";
 
@@ -62,11 +63,12 @@ export async function planTask(
   llm: Llm,
   request: string,
   snap: Snapshot,
-  maxAttempts = 2,
+  opts: { maxAttempts?: number; spec?: TaskSpec } = {},
 ): Promise<PlanResult> {
+  const { maxAttempts = 2, spec } = opts;
   const instructions = buildInstructions();
   const usage: Usage = { inputTokens: 0, outputTokens: 0, calls: 0 };
-  let prompt = buildPrompt(request, snap);
+  let prompt = buildPrompt(request, snap, spec);
   let lastError: PlanError | undefined;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const reply = await llm.generate({ instructions, prompt });
@@ -77,7 +79,7 @@ export async function planTask(
       if (!(e instanceof PlanError)) throw e;
       lastError = e;
       prompt = buildRepairPrompt(
-        `${buildPrompt(request, snap)}\n\nYour previous reply:\n${reply.text.slice(0, 4000)}`,
+        `${buildPrompt(request, snap, spec)}\n\nYour previous reply:\n${reply.text.slice(0, 4000)}`,
         e.message,
       );
     }

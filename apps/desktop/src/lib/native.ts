@@ -1,5 +1,6 @@
 import { BridgeCallError, type BridgeLike, type SecretFetch } from "@autoexcel/agent";
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 
 export const inTauri = isTauri();
 
@@ -66,3 +67,79 @@ export const overlay = {
   setSize: (width: number, height: number) =>
     inTauri ? invoke<void>("overlay_set_size", { width, height }) : Promise.resolve(),
 };
+
+// ---------- voice (Rust: src-tauri/src/voice) ----------
+
+export type MicPhase = "idle" | "listening" | "processing";
+
+export interface VoiceModel {
+  id: string;
+  name: string;
+  description: string;
+  license: string;
+  sizeBytes: number;
+  installed: boolean;
+}
+
+export interface VoiceStatus {
+  models: VoiceModel[];
+  activeModel: string;
+  engine: "none" | "loading" | "ready" | "error";
+  recording: boolean;
+  downloading: string | null;
+  devices: { id: string; name: string; isDefault: boolean }[];
+  device: string | null;
+  hotkey: string;
+  modelsDir: string;
+}
+
+export interface Transcript {
+  text: string;
+  audioMs: number;
+  speechMs: number;
+  processMs: number;
+  source: "button" | "hotkey" | string;
+}
+
+export interface DownloadProgress {
+  model: string;
+  received: number;
+  total: number;
+  stage: "downloading" | "verifying" | "done" | "error";
+  file: string;
+  error?: string | null;
+}
+
+export interface VoiceEvents {
+  "voice-state": { state: MicPhase; source: string };
+  "voice-level": number;
+  "voice-transcript": Transcript;
+  "voice-error": { kind: string; message: string };
+  "voice-engine": VoiceStatus["engine"];
+  "voice-download": DownloadProgress;
+}
+
+const noop = () => Promise.resolve();
+
+export const voice = {
+  status: () => (inTauri ? invoke<VoiceStatus>("voice_status") : Promise.resolve(null)),
+  download: (id: string) => invoke<void>("voice_download", { id }),
+  cancelDownload: () => (inTauri ? invoke<void>("voice_cancel_download") : noop()),
+  deleteModel: (id: string) => invoke<void>("voice_delete_model", { id }),
+  setDevice: (id: string | null) => (inTauri ? invoke<void>("voice_set_device", { id }) : noop()),
+  start: () => (inTauri ? invoke<void>("voice_start") : noop()),
+  stop: () => (inTauri ? invoke<void>("voice_stop") : noop()),
+  cancel: () => (inTauri ? invoke<void>("voice_cancel") : noop()),
+};
+
+/** Subscribe to a Rust event; returns an unsubscribe function usable directly in an effect. */
+export function onNative<K extends keyof VoiceEvents>(
+  event: K,
+  handler: (payload: VoiceEvents[K]) => void,
+): () => void {
+  if (!inTauri) return () => {};
+  const off = listen<VoiceEvents[K]>(event, (e) => handler(e.payload));
+  return () => {
+    void off.then((f) => f());
+  };
+}

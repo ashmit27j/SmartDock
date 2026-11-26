@@ -12,11 +12,13 @@ use std::time::Instant;
 use autoexcel_lib::voice::{self, models};
 
 fn models_dir() -> PathBuf {
-    std::env::var("AUTOEXCEL_MODELS").map(PathBuf::from).unwrap_or_else(|_| {
-        PathBuf::from(std::env::var("LOCALAPPDATA").expect("LOCALAPPDATA"))
-            .join("dev.autoexcel.desktop")
-            .join("models")
-    })
+    std::env::var("AUTOEXCEL_MODELS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| {
+            PathBuf::from(std::env::var("LOCALAPPDATA").expect("LOCALAPPDATA"))
+                .join("dev.autoexcel.desktop")
+                .join("models")
+        })
 }
 
 fn read_wav(path: &str) -> (Vec<f32>, u32) {
@@ -26,7 +28,9 @@ fn read_wav(path: &str) -> (Vec<f32>, u32) {
         hound::SampleFormat::Float => r.samples::<f32>().map(Result::unwrap).collect(),
         hound::SampleFormat::Int => {
             let max = (1i64 << (spec.bits_per_sample - 1)) as f32;
-            r.samples::<i32>().map(|s| s.unwrap() as f32 / max).collect()
+            r.samples::<i32>()
+                .map(|s| s.unwrap() as f32 / max)
+                .collect()
         }
     };
     (
@@ -35,35 +39,63 @@ fn read_wav(path: &str) -> (Vec<f32>, u32) {
     )
 }
 
+async fn fetch(spec: &'static models::ModelSpec, dir: &std::path::Path) {
+    if spec.installed(dir) {
+        return;
+    }
+    let mut last = 0u64;
+    models::download(
+        spec,
+        dir,
+        |p| {
+            let pct = p.received * 100 / p.total.max(1);
+            if pct != last || p.stage != "downloading" {
+                last = pct;
+                eprintln!("{} {pct}% {}", p.stage, p.file);
+            }
+        },
+        || false,
+    )
+    .await
+    .expect("download");
+}
+
 #[tokio::main]
 async fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let download = args.iter().any(|a| a == "--download");
     args.retain(|a| a != "--download");
+    // Same as the app (see the function's docs); `--throttled` measures without it.
+    if !args.iter().any(|a| a == "--throttled") {
+        voice::disable_power_throttling();
+    }
+    args.retain(|a| a != "--throttled");
     let dir = models_dir();
     let spec = models::spec(models::DEFAULT_MODEL).unwrap();
 
-    if download && !spec.installed(&dir) {
-        let mut last = 0u64;
-        models::download(
-            spec,
-            &dir,
-            |p| {
-                let pct = p.received * 100 / p.total.max(1);
-                if pct != last || p.stage != "downloading" {
-                    last = pct;
-                    eprintln!("{} {pct}% {}", p.stage, p.file);
-                }
-            },
-            || false,
-        )
-        .await
-        .expect("download");
+    if download {
+        fetch(spec, &dir).await;
     }
-    assert!(spec.installed(&dir), "model not installed in {}", dir.display());
+    assert!(
+        spec.installed(&dir),
+        "model not installed in {}",
+        dir.display()
+    );
 
     let t = Instant::now();
-    let mut engine = voice::Engine::load(&dir, spec).expect("load");
+    let mut engine = match voice::Engine::load(&dir, spec) {
+        Ok(e) => e,
+        // Same recovery as the app: drop files that fail their checksum, then fetch them again.
+        Err(e) if download && !models::remove_damaged(spec, &dir).is_empty() => {
+            eprintln!(
+                "{e}
+removed damaged files; downloading them again"
+            );
+            fetch(spec, &dir).await;
+            voice::Engine::load(&dir, spec).expect("load")
+        }
+        Err(e) => panic!("load: {e}"),
+    };
     eprintln!("model loaded in {} ms", t.elapsed().as_millis());
     let vad = dir.join(models::VAD_FILE.path);
 
@@ -77,7 +109,8 @@ async fn main() {
             "{}",
             serde_json::json!({
                 "file": path, "text": t.text, "audioMs": t.audio_ms,
-                "speechMs": t.speech_ms, "processMs": t.process_ms
+                "speechMs": t.speech_ms, "processMs": t.process_ms,
+                "vadMs": t.vad_ms, "modelMs": t.model_ms
             })
         );
     }

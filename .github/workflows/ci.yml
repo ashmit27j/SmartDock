@@ -60,6 +60,9 @@ jobs:
         working-directory: .
       - run: pnpm --filter @autoexcel/desktop build
         working-directory: .
+      # tauri.conf.json bundles the pinned onnxruntime.dll (voice); tauri-build checks it exists.
+      - run: node apps/desktop/scripts/fetch-onnxruntime.mjs
+        working-directory: .
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test

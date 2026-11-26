@@ -1,4 +1,4 @@
-import type { ProviderSettings } from "@autoexcel/agent";
+import { type ProviderSettings, type Snapshot, snapshot } from "@autoexcel/agent";
 import {
   applyTheme,
   cn,
@@ -24,9 +24,11 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from "react"
 import { HistoryView } from "./components/HistoryView";
 import { RunView } from "./components/RunView";
 import { SettingsView } from "./components/SettingsView";
+import { VoiceSettings } from "./components/VoiceSettings";
 import { bridge, inTauri, overlay } from "./lib/native";
 import { loadProvider, saveProvider } from "./lib/storage";
 import { useAgent } from "./useAgent";
+import { useVoice } from "./useVoice";
 
 /** Placeholder slots; customisable toolbars arrive in Phase 4. */
 const STARTER_SLOTS = [
@@ -89,6 +91,25 @@ export function Pill() {
   const agent = useAgent(provider);
   const status = useExcelStatus();
   const { phase, undo, reset } = agent;
+  const prefetch = useRef<Promise<Snapshot> | null>(null);
+  const voiceIn = useVoice({
+    // Read the workbook while the user is still talking, so the transcript can be grounded at once.
+    onListen: () => {
+      const p = snapshot(bridge);
+      p.catch(() => {});
+      prefetch.current = p;
+    },
+    onTranscript: (t) => {
+      const prefetched = prefetch.current ?? undefined;
+      prefetch.current = null;
+      void agent.submit(t.text, { source: "voice", prefetched, heardMs: t.processMs });
+    },
+    onError: (kind, message) => {
+      prefetch.current = null;
+      if (!agent.busy) agent.showError(kind, message);
+    },
+  });
+  const { mic, levels } = voiceIn;
 
   const panelOpen = view !== null;
 
@@ -122,12 +143,13 @@ export function Pill() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (panelOpen && !agent.busy) closePanel();
+      if (voiceIn.mic === "listening") voiceIn.cancel();
+      else if (panelOpen && !agent.busy) closePanel();
       else void overlay.hide();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [panelOpen, agent.busy, closePanel]);
+  }, [panelOpen, agent.busy, closePanel, voiceIn]);
 
   // Ctrl+Alt+Z (global, registered in Rust): undo the last AI action.
   useEffect(() => {
@@ -166,19 +188,44 @@ export function Pill() {
           aria-hidden
           className="pointer-events-none size-4 shrink-0 text-muted opacity-60"
         />
-        <MicButton state="idle" disabled title="Voice input arrives in Phase 2" />
+        <MicButton
+          state={mic}
+          disabled={agent.busy && mic === "idle"}
+          title={
+            mic === "idle"
+              ? `Hold to talk (or hold ${voiceIn.status?.hotkey ?? "Ctrl+Alt+Space"})`
+              : undefined
+          }
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            voiceIn.press();
+          }}
+          onPointerUp={voiceIn.release}
+          onKeyDown={(e) => {
+            if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
+              e.preventDefault();
+              voiceIn.press();
+              voiceIn.release();
+            }
+          }}
+        />
 
         <form onSubmit={onSubmit} className="flex min-w-0 flex-1">
-          <input
-            ref={inputRef}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={agent.busy ? "Working…" : "Ask AutoExcel to change this workbook"}
-            aria-label="Request for AutoExcel"
-            spellCheck={false}
-            disabled={agent.busy}
-            className="h-8 min-w-0 flex-1 select-text rounded-control bg-transparent px-2 text-ui text-fg outline-none placeholder:text-muted"
-          />
+          {mic !== "idle" ? (
+            <VoiceHud mic={mic} levels={levels} hotkey={voiceIn.source === "hotkey"} />
+          ) : (
+            <input
+              ref={inputRef}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={agent.busy ? "Working…" : "Ask AutoExcel to change this workbook"}
+              aria-label="Request for AutoExcel"
+              spellCheck={false}
+              disabled={agent.busy}
+              className="h-8 min-w-0 flex-1 select-text rounded-control bg-transparent px-2 text-ui text-fg outline-none placeholder:text-muted"
+            />
+          )}
         </form>
 
         <div aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
@@ -205,7 +252,7 @@ export function Pill() {
           <History className="size-4" aria-hidden />
         </IconButton>
         <IconButton
-          label="Model settings"
+          label="Settings"
           active={view === "settings"}
           onClick={() => setView(view === "settings" ? null : "settings")}
         >
@@ -255,11 +302,31 @@ export function Pill() {
             {view === "history" && (
               <HistoryView entries={agent.history} onUndo={(id) => void undo(id)} />
             )}
-            {view === "settings" && <SettingsView value={provider} onChange={updateProvider} />}
+            {view === "settings" && (
+              <div className="space-y-5">
+                <section aria-labelledby="settings-model">
+                  <h3 id="settings-model" className="mb-2 text-xs font-medium text-fg">
+                    Model
+                  </h3>
+                  <SettingsView value={provider} onChange={updateProvider} />
+                </section>
+                <section aria-labelledby="settings-voice">
+                  <h3 id="settings-voice" className="mb-2 text-xs font-medium text-fg">
+                    Voice
+                  </h3>
+                  <VoiceSettings
+                    status={voiceIn.status}
+                    download={voiceIn.download}
+                    onChanged={() => void voiceIn.refresh()}
+                  />
+                </section>
+              </div>
+            )}
             {view === "run" && phase.kind !== "idle" && (
               <RunView
                 phase={phase}
                 onApply={() => void agent.apply()}
+                onConfirm={(spec) => void agent.confirm(spec)}
                 onCancel={closePanel}
                 onUndo={(id) => void undo(id)}
                 onRepair={() => void agent.repair()}
@@ -269,6 +336,41 @@ export function Pill() {
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+/** Voice HUD (§7.1): live input level while listening, then a spinner line while transcribing. */
+function VoiceHud({
+  mic,
+  levels,
+  hotkey,
+}: {
+  mic: "listening" | "processing";
+  levels: number[];
+  hotkey: boolean;
+}) {
+  return (
+    <div role="status" className="flex h-8 min-w-0 flex-1 items-center gap-2 px-2">
+      <div aria-hidden className="flex h-6 shrink-0 items-center gap-[2px]">
+        {levels.map((l, i) => (
+          <span
+            key={i}
+            className={cn(
+              "w-[3px] rounded-full transition-[height] duration-75 motion-reduce:transition-none",
+              mic === "listening" ? "bg-accent" : "bg-muted/40",
+            )}
+            style={{ height: `${Math.max(3, Math.round(Math.sqrt(l) * 24))}px` }}
+          />
+        ))}
+      </div>
+      <span className="truncate text-xs text-muted">
+        {mic === "listening"
+          ? hotkey
+            ? "Listening… let go of the keys to send"
+            : "Listening… release (or tap again) to send · Esc cancels"
+          : "Transcribing on this PC…"}
+      </span>
     </div>
   );
 }

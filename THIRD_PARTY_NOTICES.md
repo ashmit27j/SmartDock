@@ -27,15 +27,25 @@ AutoExcel includes or is derived from the following open-source software. Full l
 | Microsoft.Office.Interop.Excel (types embedded, not redistributed as a DLL) | Microsoft license | Excel COM type definitions |
 | .NET runtime (self-contained in ExcelBridge) | MIT | Bridge runtime |
 
+## Added in Phase 2
+
+| Component | Licence | Use |
+|---|---|---|
+| transcribe-rs (cjpais, extracted from Handy) | MIT | Parakeet inference, Silero VAD wrapper |
+| ort (pyke) | MIT / Apache-2.0 | ONNX Runtime bindings |
+| ONNX Runtime 1.24.4 (`onnxruntime.dll`, Microsoft NuGet package, redistributed) | MIT | Speech model runtime |
+| cpal | Apache-2.0 | Microphone capture |
+| sha2, futures-util | MIT / Apache-2.0 | Model download checksums and streaming |
+| NVIDIA Parakeet TDT 0.6B v3 (ONNX export by istupakov; downloaded on demand, not bundled) | CC-BY-4.0 | Speech-to-text model. Attribution: NVIDIA, "parakeet-tdt-0.6b-v3" |
+| Silero VAD v4 (snakers4/silero-vad; downloaded on demand) | MIT | Silence trimming |
+
+Handy (cjpais/Handy, MIT) was the reference for the push-to-talk, VAD gating and model-download design; no Handy source was copied.
+
 ## Planned (add the notice when code is copied or adapted)
 
 | Component | Licence | Phase |
 |---|---|---|
-| Handy (cjpais/Handy) — audio capture, VAD gating, push-to-talk, model downloads | MIT | 2 |
-| transcribe-rs | MIT | 2 |
-| Silero VAD / vad-rs | MIT | 2 |
-| NVIDIA Parakeet TDT 0.6B v3 (model weights) | CC-BY-4.0 — attribution shown in About | 2 |
-| Whisper / whisper.cpp (models + engine) | MIT | 2 |
+| Whisper / whisper.cpp (models + engine) — optional multilingual engine | MIT | later |
 | sbroenne/mcp-server-excel — Excel COM operation implementations | MIT | 1 |
 | ClosedXML (file mode) | MIT | later |
 | Radix UI, dnd-kit, cmdk, Zustand | MIT | 3–4 |

@@ -1,7 +1,9 @@
 import {
   type ApplyResult,
   applyPlan,
+  composeTask,
   createLlm,
+  needsConfirm,
   type Plan,
   type ProviderSettings,
   planTask,
@@ -11,6 +13,7 @@ import {
   type StepPreview,
   type StepResult,
   snapshot,
+  type TaskSpec,
   toError,
   type Usage,
   undoRun,
@@ -25,6 +28,8 @@ type VerifyError = { cell: string; error: string; formula?: string | null };
 export type Phase =
   | { kind: "idle" }
   | { kind: "thinking"; request: string; stage: "reading" | "planning" }
+  /** §6 step 6: the composed TaskSpec needs a look before planning (ambiguous or destructive voice request). */
+  | { kind: "confirm"; request: string; spec: TaskSpec; snap: Snapshot; heardMs?: number }
   | { kind: "question"; request: string; question: string }
   | {
       kind: "preview";
@@ -33,6 +38,7 @@ export type Phase =
       previews: StepPreview[];
       snap: Snapshot;
       usage: Usage;
+      spec?: TaskSpec;
       repairOf?: string;
     }
   | { kind: "applying"; request: string; plan: Plan; done: StepResult[] }
@@ -67,24 +73,53 @@ export function useAgent(provider: ProviderSettings) {
   }, []);
 
   const showPlan = useCallback(
-    async (request: string, plan: Plan, snap: Snapshot, usage: Usage, repairOf?: string) => {
+    async (
+      request: string,
+      plan: Plan,
+      snap: Snapshot,
+      usage: Usage,
+      extra: { spec?: TaskSpec; repairOf?: string } = {},
+    ) => {
       if (plan.question && plan.steps.length === 0) {
         setPhase({ kind: "question", request, question: plan.question });
         return;
       }
       const previews = await previewPlan(bridge, plan, snap.workbook);
-      setPhase({ kind: "preview", request, plan, previews, snap, usage, repairOf });
+      setPhase({ kind: "preview", request, plan, previews, snap, usage, ...extra });
     },
     [],
   );
 
+  /** Plan from a composed TaskSpec (straight after composing, or after the confirm card). */
+  const planSpec = useCallback(
+    async (request: string, spec: TaskSpec, snap: Snapshot) => {
+      try {
+        setPhase({ kind: "thinking", request, stage: "planning" });
+        const llm = createLlm(provider, secretFetch);
+        const { plan, usage } = await planTask(llm, request, snap, { spec });
+        await showPlan(request, plan, snap, usage, { spec });
+      } catch (e) {
+        fail(e, request);
+      }
+    },
+    [provider, fail, showPlan],
+  );
+
+  /**
+   * Text or voice → Compose (clean, ground, structure) → Confirm if needed → Plan.
+   * `prefetched` is a snapshot started when the mic opened, so voice doesn't wait on Excel twice.
+   */
   const submit = useCallback(
-    async (request: string) => {
+    async (
+      request: string,
+      opts: { source?: "text" | "voice"; prefetched?: Promise<Snapshot>; heardMs?: number } = {},
+    ) => {
       if (!request.trim() || busy) return;
       started.current = performance.now();
+      const source = opts.source ?? "text";
       try {
         setPhase({ kind: "thinking", request, stage: "reading" });
-        const snap = await snapshot(bridge);
+        const snap = await (opts.prefetched?.catch(() => snapshot(bridge)) ?? snapshot(bridge));
         if (!snap.workbook) {
           setPhase({
             kind: "error",
@@ -94,20 +129,30 @@ export function useAgent(provider: ProviderSettings) {
           });
           return;
         }
-        setPhase({ kind: "thinking", request, stage: "planning" });
-        const llm = createLlm(provider, secretFetch);
-        const { plan, usage } = await planTask(llm, request, snap);
-        await showPlan(request, plan, snap, usage);
+        const spec = composeTask(request, snap, { source });
+        if (needsConfirm(spec)) {
+          setPhase({ kind: "confirm", request, spec, snap, heardMs: opts.heardMs });
+          return;
+        }
+        await planSpec(request, spec, snap);
       } catch (e) {
         fail(e, request);
       }
     },
-    [busy, provider, fail, showPlan],
+    [busy, fail, planSpec],
+  );
+
+  const confirm = useCallback(
+    async (spec: TaskSpec) => {
+      if (phase.kind !== "confirm") return;
+      await planSpec(phase.request, spec, phase.snap);
+    },
+    [phase, planSpec],
   );
 
   const apply = useCallback(async () => {
     if (phase.kind !== "preview") return;
-    const { request, plan, snap, usage } = phase;
+    const { request, plan, snap, usage, spec } = phase;
     const done: StepResult[] = [];
     setPhase({ kind: "applying", request, plan, done });
     try {
@@ -134,6 +179,7 @@ export function useAgent(provider: ProviderSettings) {
         at: new Date().toISOString(),
         durationMs: Math.round(performance.now() - started.current),
         tokens: { input: usage.inputTokens, output: usage.outputTokens },
+        ...(spec?.source === "voice" ? { source: "voice" as const } : {}),
       };
       recordHistory((h) => [entry, ...h]);
       setPhase({ kind: "done", request, plan, result, errors: verify.errors, entry, snap });
@@ -150,7 +196,7 @@ export function useAgent(provider: ProviderSettings) {
       setPhase({ kind: "thinking", request, stage: "planning" });
       const llm = createLlm(provider, secretFetch);
       const fix = await repairPlan(llm, request, snap, plan, errors);
-      await showPlan(request, fix.plan, snap, fix.usage, result.runId);
+      await showPlan(request, fix.plan, snap, fix.usage, { repairOf: result.runId });
     } catch (e) {
       fail(e, request);
     }
@@ -179,5 +225,11 @@ export function useAgent(provider: ProviderSettings) {
 
   const reset = useCallback(() => setPhase({ kind: "idle" }), []);
 
-  return { phase, history, busy, submit, apply, repair, undo, reset };
+  /** Surface a problem that happened outside a run (e.g. the microphone). */
+  const showError = useCallback(
+    (errorKind: string, message: string) => setPhase({ kind: "error", errorKind, message }),
+    [],
+  );
+
+  return { phase, history, busy, submit, confirm, apply, repair, undo, reset, showError };
 }
