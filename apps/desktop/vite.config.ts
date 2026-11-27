@@ -14,7 +14,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(tauriConf.version),
     // owner/name of the public GitHub repo (feedback issues, docs links); set at release time.
-    __APP_REPO__: JSON.stringify(process.env.SMARTDOCK_REPO ?? "smartdock/smartdock"),
+    __APP_REPO__: JSON.stringify(process.env.SMARTDOCK_REPO ?? "ashmit27j/SmartDock"),
   },
   server: {
     port: 1420,
