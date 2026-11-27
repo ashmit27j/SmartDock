@@ -115,7 +115,7 @@ pub fn reveal_path(path: String) -> Result<(), String> {
 }
 
 /// Hosts the app may open in the user's browser (feedback form, docs, releases).
-const OPEN_HOSTS: [&str; 2] = ["github.com", "smartdock.app"];
+const OPEN_HOSTS: [&str; 2] = ["github.com", "smartdock.vercel.app"];
 
 /// Open an https link from a fixed allowlist in the default browser (Send feedback, Docs).
 #[tauri::command]
