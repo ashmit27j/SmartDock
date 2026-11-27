@@ -6,8 +6,11 @@ import {
   composeTask,
   createModeMemory,
   explainFormula,
+  isPrivateColumn,
   lintVba,
+  MASK,
   type MacroDraft,
+  modelView,
   needsConfirm,
   type Plan,
   type PlanResult,
@@ -235,6 +238,20 @@ export function useAgent(
     [onUsage],
   );
 
+  /** What the role's models may see of the workbook (Settings → Privacy). */
+  const forModel = useCallback(
+    (snap: Snapshot, role: Role = "planner") => modelView(snap, role, settingsRef.current),
+    [],
+  );
+
+  /** A cell whose column is private, when the role's chain needs redaction. */
+  const privateCell = useCallback((address: string, snap: Snapshot, role: Role) => {
+    if (modelView(snap, role, settingsRef.current) === snap) return false;
+    const letter = /!?\$?([A-Z]{1,3})\$?\d+$/i.exec(address)?.[1]?.toUpperCase() ?? "";
+    const header = snap.preview?.columns.find((c) => c.column === letter)?.header;
+    return isPrivateColumn(settingsRef.current.privacy, letter, header);
+  }, []);
+
   const planOptions = useCallback(() => {
     const s = settingsRef.current;
     const memory = createModeMemory(structuredClone(s.modeStats), (stats) =>
@@ -365,7 +382,7 @@ export function useAgent(
         // A quick classification on the fast model only when one is set; keywords otherwise.
         const router = settingsRef.current.roles.composer ? chain("composer")[0] : undefined;
         const { ops } = await route(request, { spec, router });
-        const r = await planWithFallback(planners, request, snap, {
+        const r = await planWithFallback(planners, request, forModel(snap), {
           spec,
           ops,
           ...planOptions(),
@@ -406,7 +423,9 @@ export function useAgent(
   const writeMacroFlow = useCallback(
     async (request: string, what: string, snap: Snapshot) => {
       setPhase({ kind: "thinking", request, stage: "writing" });
-      const { value } = await withFallback(chain("planner"), (llm) => writeMacro(llm, what, snap));
+      const { value } = await withFallback(chain("planner"), (llm) =>
+        writeMacro(llm, what, forModel(snap)),
+      );
       const draft: MacroDraft = value;
       setPhase({
         kind: "macro",
@@ -444,8 +463,12 @@ export function useAgent(
           const { value } = await withFallback(chain("explainer"), (llm) =>
             explainFormula(
               llm,
-              { address: cell, formula, value: res.result.values?.[0]?.[0] },
-              snap,
+              {
+                address: cell,
+                formula,
+                value: privateCell(cell, snap, "explainer") ? MASK : res.result.values?.[0]?.[0],
+              },
+              forModel(snap, "explainer"),
             ),
           );
           setPhase({ kind: "answer", request, title: formula, text: value.text });
@@ -698,7 +721,14 @@ export function useAgent(
     try {
       setPhase({ kind: "thinking", request, stage: "planning" });
       runCost.current = 0;
-      const fix = await repairPlan(chain("planner"), request, snap, plan, errors, planOptions());
+      const fix = await repairPlan(
+        chain("planner"),
+        request,
+        forModel(snap),
+        plan,
+        errors,
+        planOptions(),
+      );
       await showPlan(request, fix.plan, snap, fix.usage, fix, { repairOf: result.runId });
     } catch (e) {
       fail(e, request);
@@ -832,7 +862,7 @@ export function useAgent(
           if (tool.action.kind === "plan") plan = buildToolPlan(tool, args, snap);
           else if (tool.action.kind === "ai") {
             const prompt = toolPrompt(tool, args, snap);
-            const r = await planWithFallback(chain("planner"), prompt, snap, {
+            const r = await planWithFallback(chain("planner"), prompt, forModel(snap), {
               spec: composeTask(prompt, snap),
               ...planOptions(),
             });
@@ -851,7 +881,7 @@ export function useAgent(
                 `“${r.name}” needs ${missing.join(", ")}; it can't run inside a chain.`,
               );
             const prompt = fillTemplate(r.body.prompt, values);
-            const res = await planWithFallback(chain("planner"), prompt, snap, {
+            const res = await planWithFallback(chain("planner"), prompt, forModel(snap), {
               spec: composeTask(prompt, snap),
               ...planOptions(),
             });

@@ -22,11 +22,22 @@ import {
 } from "react";
 import { HistoryView } from "./components/HistoryView";
 import { LibraryView } from "./components/LibraryView";
+import { Onboarding } from "./components/Onboarding";
+import { AboutSettings, PrivacySettings } from "./components/PrivacySettings";
 import { RunView } from "./components/RunView";
 import { SettingsView } from "./components/SettingsView";
 import { CommandList, commandMatches, Toolbar } from "./components/Toolbar";
 import { VoiceSettings } from "./components/VoiceSettings";
-import { bridge, inTauri, onDeepLink, overlay, secretFetch, shell } from "./lib/native";
+import {
+  bridge,
+  crashes,
+  inTauri,
+  onDeepLink,
+  overlay,
+  secretFetch,
+  shell,
+  updates,
+} from "./lib/native";
 import {
   loadLibrary,
   loadPrefs,
@@ -43,7 +54,7 @@ const WIDTH = 600;
 const PILL_HEIGHT = 60;
 const PANEL_HEIGHT = 560;
 
-type View = "run" | "history" | "settings" | "library" | "commands" | null;
+type View = "run" | "history" | "settings" | "library" | "commands" | "welcome" | null;
 type Status = {
   state: "ok" | "noWorkbook" | "noExcel" | "error";
   text: string;
@@ -63,7 +74,10 @@ const VIEW_LABEL: Record<Exclude<View, null>, string> = {
   settings: "Settings",
   library: "Toolbars and tools",
   commands: "Commands",
+  welcome: "Set up AutoExcel",
 };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function useExcelStatus(): Status {
   const [status, setStatus] = useState<Status>({ state: "noExcel", text: "Checking Excel…" });
@@ -100,7 +114,8 @@ export function Pill() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [theme, setTheme] = useState<Theme>(() => readStoredTheme() ?? systemTheme());
   const [text, setText] = useState("");
-  const [view, setView] = useState<View>(null);
+  const [view, setView] = useState<View>(() => (loadPrefs().onboarded ? null : "welcome"));
+  const [updateReady, setUpdateReady] = useState<string | null>(null);
   const [settings, setSettings] = useState<AgentSettings>(loadSettings);
   const updateSettings = useCallback((update: (s: AgentSettings) => AgentSettings) => {
     setSettings((s) => {
@@ -173,6 +188,27 @@ export function Pill() {
   useEffect(() => {
     void overlay.setSize(WIDTH, panelOpen ? PANEL_HEIGHT : PILL_HEIGHT);
   }, [panelOpen]);
+
+  // Daily update check and, when opted in, sending saved crash reports (Phase 6). Once per start.
+  const prefsRef = useRef(prefs);
+  prefsRef.current = prefs;
+  useEffect(() => {
+    const p = prefsRef.current;
+    const due = !p.lastUpdateCheck || Date.now() - Date.parse(p.lastUpdateCheck) > DAY_MS;
+    if (p.updateCheck && due)
+      void updates
+        .check()
+        .then((info) => {
+          updatePrefs({ ...prefsRef.current, lastUpdateCheck: new Date().toISOString() });
+          if (info?.available) setUpdateReady(info.available);
+        })
+        .catch(() => {});
+    if (p.crashReports)
+      void crashes
+        .status()
+        .then((c) => (c?.canSend && c.pending.length ? crashes.send() : 0))
+        .catch(() => {});
+  }, [updatePrefs]);
 
   // Focus the input whenever the overlay gets focus (hotkey, tray, click).
   useEffect(() => {
@@ -368,11 +404,15 @@ export function Pill() {
           <History className="size-4" aria-hidden />
         </IconButton>
         <IconButton
-          label="Settings"
+          label={updateReady ? `Settings (version ${updateReady} is available)` : "Settings"}
           active={view === "settings"}
           onClick={() => setView(view === "settings" ? null : "settings")}
+          className="relative"
         >
           <Settings2 className="size-4" aria-hidden />
+          {updateReady && (
+            <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-accent" />
+          )}
         </IconButton>
         <IconButton label="Hide (Esc)" onClick={() => void overlay.hide()}>
           <X className="size-4" aria-hidden />
@@ -405,6 +445,21 @@ export function Pill() {
             </div>
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            {view === "welcome" && (
+              <Onboarding
+                theme={theme}
+                onTheme={setTheme}
+                settings={settings}
+                onSettings={updateSettings}
+                library={library}
+                onLibrary={updateLibrary}
+                prefs={prefs}
+                onPrefs={updatePrefs}
+                voiceStatus={voiceIn.status}
+                download={voiceIn.download}
+                onDone={(openModels) => setView(openModels ? "settings" : null)}
+              />
+            )}
             {view === "commands" && (
               <CommandList
                 items={commands}
@@ -443,6 +498,25 @@ export function Pill() {
                     download={voiceIn.download}
                     onChanged={() => void voiceIn.refresh()}
                   />
+                </section>
+                <section aria-labelledby="settings-privacy">
+                  <h3 id="settings-privacy" className="mb-2 text-xs font-medium text-fg">
+                    Privacy
+                  </h3>
+                  <PrivacySettings value={settings} onChange={updateSettings} />
+                </section>
+                <section aria-labelledby="settings-about">
+                  <h3 id="settings-about" className="mb-2 text-xs font-medium text-fg">
+                    About &amp; updates
+                  </h3>
+                  <AboutSettings prefs={prefs} onPrefs={updatePrefs} />
+                  <button
+                    type="button"
+                    onClick={() => setView("welcome")}
+                    className="mt-2 px-1 text-xs text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    Run first-time setup again
+                  </button>
                 </section>
               </div>
             )}

@@ -80,6 +80,21 @@ export {
   planRisk,
   validatePlan,
 } from "./plan";
+export {
+  assertAllowedUrl,
+  defaultPrivacy,
+  isLoopbackUrl,
+  isPrivateColumn,
+  MASK,
+  needsRedaction,
+  normalisePrivacy,
+  PrivacyError,
+  type PrivacySettings,
+  parseColumnList,
+  redactSnapshot,
+  redacts,
+  SCHEMA_ONLY_ROWS,
+} from "./privacy";
 export { buildInstructions, buildPrompt, buildToolInstructions, type Snapshot } from "./prompt";
 export {
   isLocal,
@@ -116,6 +131,7 @@ export {
   knownFree,
   metered,
   migrateSettings,
+  modelView,
 } from "./settings";
 export {
   costOf,

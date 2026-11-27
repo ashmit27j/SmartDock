@@ -3,11 +3,14 @@
 //! model HTTP (with keys from Windows Credential Manager) and Excel window tracking.
 
 mod bridge;
+mod crash;
 mod keys;
 mod llm;
 mod secrets;
 mod shell;
+mod store;
 mod tracker;
+mod update;
 pub mod voice;
 
 use std::sync::Arc;
@@ -15,7 +18,8 @@ use std::sync::Arc;
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow, WindowEvent,
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, RunEvent, WebviewWindow,
+    WindowEvent,
 };
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
@@ -190,6 +194,7 @@ pub fn run() {
                 })
                 .build(),
         )
+        .plugin(update::plugin())
         .invoke_handler(tauri::generate_handler![
             bridge::bridge_call,
             llm::llm_fetch,
@@ -211,6 +216,14 @@ pub fn run() {
             shell::deep_link_take,
             shell::save_export,
             shell::reveal_path,
+            store::store_load,
+            store::store_set,
+            crash::crash_record,
+            crash::crash_status,
+            crash::crash_send,
+            crash::crash_clear,
+            update::update_check,
+            update::update_install,
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::Moved(pos) = event {
@@ -221,6 +234,7 @@ pub fn run() {
         })
         .setup(|app| {
             let handle = app.handle();
+            crash::install_panic_hook(handle);
             let bridge = Arc::new(bridge::Bridge::new(handle.clone()));
             bridge.start_health_check();
             app.manage(bridge);
@@ -251,6 +265,15 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running AutoExcel");
+        .build(tauri::generate_context!())
+        .expect("error while building AutoExcel")
+        .run(|app, event| {
+            // `app.exit` ends the process without dropping state: stop ExcelBridge explicitly so
+            // quitting (or the uninstaller closing us) never leaves an orphan bridge behind.
+            if let RunEvent::Exit = event {
+                if let Some(bridge) = app.try_state::<Arc<bridge::Bridge>>() {
+                    tauri::async_runtime::block_on(bridge.restart());
+                }
+            }
+        });
 }

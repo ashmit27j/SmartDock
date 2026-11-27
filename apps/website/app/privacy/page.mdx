@@ -1,0 +1,74 @@
+import { PageHead } from "@/components/Page";
+
+export const metadata = {
+  title: "Privacy",
+  description: "Exactly what AutoExcel sends, to whom, and what never leaves your PC.",
+};
+
+<PageHead
+  eyebrow="Privacy"
+  title="What leaves your PC"
+  lead="Short version: your voice never does, your workbook never does in full, and nothing goes to us."
+/>
+
+<div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+<div className="prose-ae">
+
+## The app
+
+**We don't run a server that sees your data.** AutoExcel has no account, no analytics and no
+telemetry. The only network requests it makes are the ones below.
+
+| Request | Goes to | Contains | When |
+| --- | --- | --- | --- |
+| Model calls | The model provider **you** chose (or your own PC) | Your request and a compact description of the workbook (see below) | When you ask the AI something |
+| Model list / test | That provider | Your API key, sent in a header | When you press Test connection |
+| Update check | GitHub Releases | Nothing about you beyond what any download sends (IP, user agent) | Once a day; can be turned off |
+| Speech model | Hugging Face and GitHub | File downloads | Once, if you choose voice |
+| Crash reports | The project's report endpoint | Error, stack, app and Windows version | Only if you turn them on |
+| Gallery packs | The `https://` address in an install link | A file download | When you open such a link; installing still asks first |
+
+### What a model sees
+
+By default: workbook, sheet and table names, used ranges, column headers and types, the current
+selection's address and up to 15 sample rows of the active sheet. Never the whole sheet. Built-in
+tools (trim, dedupe, freeze…) don't call a model at all.
+
+You can tighten this in **Settings → Privacy**:
+
+- **Local-only mode** — only models on this PC are used; a request to any other address is
+  refused before it's sent.
+- **Schema-only** — names, types and at most 5 sample rows; named-range values are dropped.
+- **Private columns** — values in the columns you name are replaced with `‹private›`.
+
+Schema-only and private columns apply whenever a cloud model is in use (and, if you tick it, to
+local models too).
+
+### Voice
+
+Speech is turned into text on your PC. Audio is never saved or sent anywhere.
+
+### Keys
+
+API keys are stored in Windows Credential Manager and added to requests by the app's native
+side at send time. They are never written to a file or shown to the app's web view.
+
+### Free cloud tiers
+
+Some free tiers (for example Gemini's and Mistral's free plans) may use prompts to improve their
+models. AutoExcel marks these in the provider list. If that matters, use a local model or a paid
+key.
+
+### On your disk
+
+Settings, toolbars, history and usage: `%APPDATA%\dev.autoexcel.desktop`. Undo journal and
+safety copies: `%LOCALAPPDATA%\AutoExcel`. Exports: `Documents\AutoExcel\Exports`. Crash reports:
+`%LOCALAPPDATA%\dev.autoexcel.desktop\logs\crashes`.
+
+## This website
+
+Static pages, no cookies, no analytics, no third-party scripts. Your theme choice is kept in your
+browser's local storage. The host keeps standard server logs.
+
+</div>
+</div>

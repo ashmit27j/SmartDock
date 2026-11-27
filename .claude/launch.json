@@ -12,6 +12,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@autoexcel/desktop", "dev"],
       "port": 1420
+    },
+    {
+      "name": "website-prod",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@autoexcel/website", "exec", "next", "start", "--port", "3001"],
+      "port": 3001
     }
   ]
 }

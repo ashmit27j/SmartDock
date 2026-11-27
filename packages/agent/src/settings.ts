@@ -7,6 +7,15 @@ import type { ModeStats, ToolMode } from "./agent";
 import { createLlm, type Llm, LlmError, type LlmReply } from "./llm";
 import type { Price, SecretFetch } from "./models";
 import {
+  assertAllowedUrl,
+  defaultPrivacy,
+  needsRedaction,
+  normalisePrivacy,
+  type PrivacySettings,
+  redactSnapshot,
+} from "./privacy";
+import type { Snapshot } from "./prompt";
+import {
   isLocal,
   type ModelRef,
   type ProviderConfig,
@@ -30,6 +39,8 @@ export interface AgentSettings {
   prices: Record<string, Price>;
   /** Learned native tool-calling success per model (auto mode). */
   modeStats: ModeStats;
+  /** Local-only, schema-only and private columns (Phase 6). */
+  privacy: PrivacySettings;
 }
 
 export function defaultSettings(): AgentSettings {
@@ -42,6 +53,7 @@ export function defaultSettings(): AgentSettings {
     budget: { monthlyUsd: null },
     prices: {},
     modeStats: {},
+    privacy: defaultPrivacy(),
   };
 }
 
@@ -57,6 +69,7 @@ export function migrateSettings(raw: unknown): AgentSettings {
       ...s,
       roles: { ...base.roles, ...s.roles },
       budget: { ...base.budget, ...s.budget },
+      privacy: normalisePrivacy(s.privacy),
     };
   }
   const legacy: Record<string, ProviderId> = {
@@ -82,6 +95,7 @@ export function chainRefs(role: Role, s: AgentSettings): ModelRef[] {
   for (const ref of [first, ...s.fallback]) {
     if (!ref?.model) continue;
     if (s.providers[ref.provider]?.enabled === false) continue;
+    if (s.privacy?.localOnly && !isLocal(ref.provider)) continue;
     if (!out.some((r) => sameRef(r, ref))) out.push(ref);
   }
   return out;
@@ -144,10 +158,24 @@ export function buildChain(role: Role, s: AgentSettings, ctx: ChainContext): Llm
         "budget",
         `This month's model budget ($${s.budget.monthlyUsd}) is used up. Add a local or free model to the fallback chain, or raise the cap in Settings.`,
       );
+    if (s.privacy?.localOnly)
+      throw new LlmError(
+        "error",
+        "Local-only mode is on and no model on this PC is set up. Pick an Ollama, LM Studio or llama.cpp model in Settings → Models.",
+      );
     throw new LlmError("error", "No model is set up. Open Settings → Models to pick one.");
   }
+  const privacy = s.privacy ?? defaultPrivacy();
+  const makeFetch: SecretFetch = (o) => {
+    const f = ctx.makeFetch(o);
+    return (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      assertAllowedUrl(privacy, url);
+      return f(input, init);
+    };
+  };
   return usable.map((ref) => {
-    const llm = createLlm(resolveModel(ref, s.providers), ctx.makeFetch, {
+    const llm = createLlm(resolveModel(ref, s.providers), makeFetch, {
       maxRetries: usable.length > 1 ? 0 : 1,
       effort: role === "composer" ? "low" : undefined,
     });
@@ -156,3 +184,12 @@ export function buildChain(role: Role, s: AgentSettings, ctx: ChainContext): Llm
 }
 
 export { refLabel };
+
+/**
+ * The workbook context the models of a role may see: redacted (schema-only, private columns) when
+ * a cloud model is in the role's chain. The composer and built-in tools keep the full snapshot.
+ */
+export function modelView(snap: Snapshot, role: Role, s: AgentSettings): Snapshot {
+  const p = s.privacy ?? defaultPrivacy();
+  return needsRedaction(p, chainRefs(role, s)) ? redactSnapshot(snap, p) : snap;
+}

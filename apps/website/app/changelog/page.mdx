@@ -1,0 +1,57 @@
+import { PageHead } from "@/components/Page";
+
+export const metadata = {
+  title: "Changelog",
+  description: "What's new in AutoExcel.",
+};
+
+<PageHead eyebrow="Changelog" title="What's new" />
+
+<div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+<div className="prose-ae">
+
+## 0.1.0 — pre-release
+
+Everything below ships in the first public build.
+
+### Polish, safety and packaging
+
+- First-run setup: theme, model (finds Ollama, LM Studio and llama.cpp on this PC), voice,
+  a starter toolbar, privacy, and a sample workbook to try it on.
+- Privacy modes: **local-only** (cloud models are skipped and other addresses refused),
+  **schema-only** (structure and five sample rows) and **private columns** (values masked before
+  sending).
+- Signed NSIS installer that bundles the Excel bridge, per-user install, in-app updates, winget.
+  Uninstalling closes AutoExcel and its bridge and removes the `autoexcel://` link handler.
+- Settings, toolbars and history move to a settings file in your profile.
+- Crash reports, saved locally and sent only if you opt in.
+
+### Toolbars, recipes and the tool pack
+
+- One-word commands (`dedupe by email`, `sort by date desc`, `/top 10 amount`) run built-in
+  tools with no model call.
+- Toolbars you arrange yourself, chosen by workbook name, with five button types: built-in tool,
+  AI prompt with variables, macro, key sequence and chain.
+- Packs as `.aetoolbar` files and `autoexcel://install` links.
+- Safe Import (lossless CSV), Combine Files, Compare Sheets, Health Check, Performance Doctor,
+  Explain / Fix formulas, Pivot and Chart from a sentence, Macro Writer and dozens more.
+
+### Models and settings
+
+- Ollama, LM Studio, llama.cpp, Gemini, Groq, OpenRouter, Cerebras, Mistral, OpenAI, Anthropic,
+  DeepSeek, xAI, Azure OpenAI and any OpenAI-compatible endpoint.
+- Planner and fast-model roles, a fallback chain for rate limits, and a usage meter with a
+  monthly budget.
+
+### Voice
+
+- Push-to-talk speech recognition on your PC (Parakeet), with requests grounded in your
+  workbook's sheet and column names.
+
+### Excel bridge
+
+- Works with the Excel you have open, previews every change and keeps an undo journal that
+  survives macros.
+
+</div>
+</div>

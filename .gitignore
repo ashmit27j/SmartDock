@@ -31,3 +31,9 @@ bridge/out/
 
 # ONNX Runtime fetched by apps/desktop/scripts/fetch-onnxruntime.mjs
 apps/desktop/src-tauri/resources/onnxruntime.dll
+
+# ExcelBridge staged for release bundles by apps/desktop/scripts/stage-bridge.mjs
+apps/desktop/src-tauri/resources/bridge/
+
+# winget manifests generated per release
+packaging/winget/out/

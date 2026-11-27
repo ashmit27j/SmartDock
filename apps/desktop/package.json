@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "release": "node scripts/fetch-onnxruntime.mjs && node scripts/stage-bridge.mjs && tauri build --config src-tauri/tauri.release.conf.json"
   },
   "dependencies": {
     "@autoexcel/agent": "workspace:*",

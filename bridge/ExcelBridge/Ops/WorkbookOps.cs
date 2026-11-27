@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -24,6 +24,51 @@ public static class WorkbookOps
         Registry.Add("workbook.protectSheet", true, ProtectSheet);
         Registry.Add("export.csv", false, ExportCsv);
         Registry.Add("export.pdf", false, ExportPdf);
+        Registry.Add("workbook.sample", false, Sample);
+    }
+
+    // ---------- first-run demo (Phase 6 onboarding) ----------
+
+    private static readonly string[] SampleHeaders = ["InvoiceID", "Customer", "Email", "Amount", "DueDate", "Status"];
+
+    /// <summary>
+    /// Open a new, unsaved workbook with a small messy invoice list for the first-run tour: stray
+    /// spaces, a duplicate customer, numbers stored as text and IDs with leading zeros. Never
+    /// touches the user's workbooks.
+    /// </summary>
+    private static JsonNode? Sample(OpContext c)
+    {
+        var wb = c.App.Workbooks.Add();
+        var ws = (Excel.Worksheet)wb.Worksheets[1];
+        try { ws.Name = "Invoices"; } catch (COMException) { }
+        var today = DateTime.Today;
+        object?[,] rows =
+        {
+            { "00101", "  Acme Ltd", "billing@acme.example", "1250", today.AddDays(-12).ToOADate(), "Open" },
+            { "00102", "Birch & Co ", "ap@birch.example", 830.5, today.AddDays(5).ToOADate(), "Paid" },
+            { "00103", "Cobalt Inc", "finance@cobalt.example", "  2400", today.AddDays(-3).ToOADate(), "Open" },
+            { "00104", "Delta  Foods", "accounts@delta.example", 415, today.AddDays(20).ToOADate(), "Open" },
+            { "00102", "Birch & Co ", "ap@birch.example", 830.5, today.AddDays(5).ToOADate(), "Paid" },
+            { "00105", "echo traders", "pay@echo.example", "990", today.AddDays(-30).ToOADate(), "Open" },
+            { "00106", "Foxglove", "hello@foxglove.example", 1780, today.AddDays(2).ToOADate(), "Paid" },
+            { "00107", "Granite LLP", "ar@granite.example", "3100", today.AddDays(-1).ToOADate(), "Open" },
+        };
+        int n = rows.GetLength(0), cols = SampleHeaders.Length;
+        // IDs as text first, so Excel keeps the leading zeros.
+        ws.Range[ws.Cells[2, 1], ws.Cells[n + 1, 1]].NumberFormat = "@";
+        var header = new object?[1, cols];
+        for (var j = 0; j < cols; j++) header[0, j] = SampleHeaders[j];
+        ws.Range[ws.Cells[1, 1], ws.Cells[1, cols]].Value2 = header;
+        var body = ws.Range[ws.Cells[2, 1], ws.Cells[n + 1, cols]];
+        // Text amounts go in as text (the mess Text → Number fixes).
+        ws.Range[ws.Cells[2, 4], ws.Cells[n + 1, 4]].NumberFormat = "@";
+        body.Value2 = rows;
+        ws.Range[ws.Cells[2, 5], ws.Cells[n + 1, 5]].NumberFormat = "yyyy-mm-dd";
+        ws.Range[ws.Cells[2, 4], ws.Cells[n + 1, 4]].NumberFormat = "General";
+        ((Excel.Range)ws.Columns["A:F"]).AutoFit();
+        ws.Activate();
+        ((Excel.Range)ws.Cells[1, 1]).Select();
+        return new JsonObject { ["workbook"] = wb.Name, ["sheet"] = ws.Name, ["range"] = $"A1:F{n + 1}" };
     }
 
     public static string ExportDir()

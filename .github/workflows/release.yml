@@ -1,0 +1,93 @@
+name: Release
+
+# Push a tag like v0.2.0 (matching apps/desktop/src-tauri/tauri.conf.json "version") to build the
+# signed NSIS installer, the updater manifest (latest.json) and checksums as a draft GitHub
+# Release, plus winget manifests as a build artifact.
+#
+# Secrets / variables (all optional; without them the build is unsigned and has no updater):
+#   secrets.AUTOEXCEL_SIGN_PFX, secrets.AUTOEXCEL_SIGN_PFX_PASSWORD   Authenticode certificate
+#   secrets.TAURI_SIGNING_PRIVATE_KEY, secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+#   vars.AUTOEXCEL_UPDATER_PUBKEY    public half of the Tauri updater key (`tauri signer generate`)
+#   vars.AUTOEXCEL_CRASH_URL         HTTPS endpoint for opt-in crash reports
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      AUTOEXCEL_SIGN_PFX: ${{ secrets.AUTOEXCEL_SIGN_PFX }}
+      AUTOEXCEL_SIGN_PFX_PASSWORD: ${{ secrets.AUTOEXCEL_SIGN_PFX_PASSWORD }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      AUTOEXCEL_UPDATER_PUBKEY: ${{ vars.AUTOEXCEL_UPDATER_PUBKEY }}
+      AUTOEXCEL_CRASH_URL: ${{ vars.AUTOEXCEL_CRASH_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - name: Check the tag matches the app version
+        shell: pwsh
+        run: |
+          $v = (Get-Content apps/desktop/src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          if ("v$v" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} != app version v$v" }
+          "AUTOEXCEL_VERSION=$v" >> $env:GITHUB_ENV
+
+      - run: pnpm install --frozen-lockfile
+      - run: node apps/desktop/scripts/fetch-onnxruntime.mjs
+      - run: node apps/desktop/scripts/stage-bridge.mjs
+
+      - name: Updater artifacts only when a signing key is configured
+        shell: pwsh
+        run: |
+          $extra = if ($env:TAURI_SIGNING_PRIVATE_KEY) { '--config src-tauri/tauri.updater.conf.json' } else { '' }
+          "TAURI_EXTRA_ARGS=$extra" >> $env:GITHUB_ENV
+
+      - uses: tauri-apps/tauri-action@v0
+        id: tauri
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          tauriScript: pnpm tauri
+          args: --config src-tauri/tauri.release.conf.json ${{ env.TAURI_EXTRA_ARGS }}
+          tagName: ${{ github.ref_name }}
+          releaseName: AutoExcel ${{ github.ref_name }}
+          releaseBody: See the changelog on the website. Checksums are in SHA256SUMS.txt.
+          releaseDraft: true
+          includeUpdaterJson: ${{ env.TAURI_SIGNING_PRIVATE_KEY != '' }}
+
+      - name: Checksums and winget manifests
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $setup = Get-ChildItem apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          $sums = Get-ChildItem apps/desktop/src-tauri/target/release/bundle/nsis/* -File |
+            ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" }
+          $sums | Set-Content -Encoding utf8 SHA256SUMS.txt
+          gh release upload "${{ github.ref_name }}" SHA256SUMS.txt --clobber
+          $name = [uri]::EscapeDataString($setup.Name)
+          $url = "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/$name"
+          node packaging/winget/make-manifest.mjs $env:AUTOEXCEL_VERSION $url $setup.FullName winget
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winget-manifests
+          path: winget/

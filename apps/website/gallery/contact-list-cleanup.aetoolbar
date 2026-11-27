@@ -1,0 +1,38 @@
+{
+  "format": "autoexcel-toolbar",
+  "version": 1,
+  "name": "Contact list clean-up",
+  "description": "For CRM exports and sign-up sheets: names, emails, phone numbers, duplicates.",
+  "toolbars": [
+    {
+      "id": "contacts",
+      "name": "Contacts",
+      "buttons": ["tool:trim", "tool:case-proper", "fix-phones", "dedupe-email", "tool:highlight-duplicates", "tool:filters"],
+      "match": ["*contact*", "*crm*", "*leads*"]
+    }
+  ],
+  "recipes": [
+    {
+      "id": "dedupe-email",
+      "name": "Dedupe by email",
+      "icon": "copy-minus",
+      "aliases": ["dedupe email"],
+      "voiceAliases": ["remove duplicate emails"],
+      "params": [],
+      "version": 1,
+      "type": "builtin",
+      "body": { "tool": "dedupe", "args": "by email" }
+    },
+    {
+      "id": "fix-phones",
+      "name": "Fix phone numbers",
+      "icon": "wand-sparkles",
+      "aliases": ["fix phones"],
+      "voiceAliases": ["fix phone numbers"],
+      "params": [],
+      "version": 1,
+      "type": "ai",
+      "body": { "prompt": "In the phone number column, keep the numbers as text (keep leading zeros and +), and put them all in one consistent format. Don't change any other column." }
+    }
+  ]
+}

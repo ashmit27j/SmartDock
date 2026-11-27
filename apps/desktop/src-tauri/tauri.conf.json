@@ -47,6 +47,36 @@
     ],
     "resources": {
       "resources/onnxruntime.dll": "onnxruntime.dll"
+    },
+    "publisher": "AutoExcel",
+    "copyright": "© 2026 AutoExcel contributors. MIT licence.",
+    "category": "Productivity",
+    "shortDescription": "Voice-first AI overlay for Microsoft Excel",
+    "longDescription": "Type or speak what you want done in Excel. AutoExcel previews the plan, applies it to your live workbook and keeps a one-click undo. Works with local models, free cloud tiers or your own API keys.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "nsis/hooks.nsh",
+        "languages": [
+          "English"
+        ],
+        "displayLanguageSelector": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": [
+        "https://github.com/autoexcel/autoexcel/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

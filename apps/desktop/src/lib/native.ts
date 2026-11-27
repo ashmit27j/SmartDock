@@ -186,3 +186,33 @@ export function onDeepLink(handler: (link: string) => void): () => void {
     void off.then((f) => f());
   };
 }
+
+// ---------- Phase 6: crash reports, updates ----------
+
+export interface CrashStatus {
+  canSend: boolean;
+  dir: string;
+  pending: { path: string; summary: string }[];
+}
+
+export const crashes = {
+  record: (kind: "render" | "error" | "rejection", message: string, stack?: string) =>
+    inTauri
+      ? invoke<string>("crash_record", { report: { kind, message, stack } })
+      : Promise.resolve(""),
+  status: () => (inTauri ? invoke<CrashStatus>("crash_status") : Promise.resolve(null)),
+  send: () => invoke<number>("crash_send"),
+  clear: () => (inTauri ? invoke<void>("crash_clear") : noop()),
+};
+
+export interface UpdateInfo {
+  configured: boolean;
+  current: string;
+  available: string | null;
+  notes: string | null;
+}
+
+export const updates = {
+  check: () => (inTauri ? invoke<UpdateInfo>("update_check") : Promise.resolve(null)),
+  install: () => invoke<void>("update_install"),
+};

@@ -1,0 +1,41 @@
+{
+  "format": "autoexcel-toolbar",
+  "version": 1,
+  "name": "Month-end reporting",
+  "description": "Tidy an export, total it, and turn it into a report you can send.",
+  "toolbars": [
+    {
+      "id": "month-end",
+      "name": "Month end",
+      "buttons": ["tidy-export", "tool:summary", "add-variance", "tool:format-report", "tool:export-pdf"],
+      "match": ["*month*", "*report*"]
+    }
+  ],
+  "recipes": [
+    {
+      "id": "tidy-export",
+      "name": "Tidy export",
+      "icon": "sparkles",
+      "aliases": ["tidy export"],
+      "voiceAliases": ["tidy the export"],
+      "params": [],
+      "version": 1,
+      "type": "chain",
+      "body": { "steps": ["tool:trim", "tool:text-to-number", "tool:normalise-dates", "tool:remove-blank-rows"], "stopOnError": true }
+    },
+    {
+      "id": "add-variance",
+      "name": "Add variance",
+      "icon": "sigma",
+      "aliases": ["variance"],
+      "voiceAliases": ["add variance"],
+      "params": [
+        { "name": "actual", "label": "Actual column", "source": "ask" },
+        { "name": "budget", "label": "Budget column", "source": "ask" }
+      ],
+      "version": 1,
+      "type": "ai",
+      "body": { "prompt": "Add two columns after the data: Variance = {actual} - {budget} and Variance % = Variance / {budget}, formatted as currency and percent. Highlight negative variance in red." }
+    }
+  ]
+}

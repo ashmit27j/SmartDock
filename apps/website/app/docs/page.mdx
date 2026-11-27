@@ -1,0 +1,69 @@
+export const metadata = {
+  title: "Getting started",
+  description: "Install AutoExcel, pick a model and make your first change to a workbook.",
+};
+
+<div className="prose-ae">
+
+# Getting started
+
+AutoExcel is a small overlay that sits next to desktop Excel on Windows. You type or say what you
+want, it shows you a plan, and nothing changes until you apply it.
+
+## 1. Install
+
+1. [Download the installer](/download) and run it. It installs for your Windows user only — no
+   admin rights needed.
+2. AutoExcel starts and docks a slim bar (the *pill*) to Excel's top-right corner. If Excel isn't
+   open yet it waits at the top of your screen.
+3. First-run setup takes about two minutes: theme, model, voice, a starter toolbar and privacy.
+   You can skip any step and change everything later in Settings.
+
+**Requirements:** Windows 10 or 11, desktop Excel 2016 or later (Microsoft 365 included). Excel
+for the web and Mac aren't supported.
+
+## 2. Pick a model
+
+- **On this PC (free, private):** install [Ollama](https://ollama.com/download) and run
+  `ollama pull qwen3:8b`. AutoExcel finds it automatically. See [Models](/models) for which size
+  fits your hardware.
+- **Free cloud:** get a key from Google Gemini, Groq or OpenRouter and paste it in
+  Settings → Models.
+- **Your own key:** OpenAI, Anthropic, Mistral, DeepSeek, xAI, Azure OpenAI or any
+  OpenAI-compatible endpoint.
+
+Built-in tools (trim, dedupe, freeze…) don't need a model at all.
+
+## 3. Your first change
+
+Open the sample workbook from the last setup step (or any workbook), then try:
+
+| Type this | What happens |
+| --- | --- |
+| `trim` | Removes stray spaces in the selection, instantly. |
+| `dedupe by email` | Removes duplicate rows by the Email column — preview first. |
+| `freeze` | Freezes the header row. |
+| `highlight overdue open invoices in red` | The AI plans it; you review and apply. |
+
+Type `/` to see every command. Undo the last AI action with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd>,
+or any earlier one from **History**.
+
+## 4. Talk to it
+
+Hold <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>, say what you want, let go. Speech is
+transcribed on your PC by a model you download once (about 670 MB) from Settings → Voice.
+
+## Keyboard
+
+| Keys | Action |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> | Show or focus the pill (again to hide) |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> (hold) | Push to talk |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd> | Undo the last AI action |
+| <kbd>/</kbd> then <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Tab</kbd> | Browse and complete commands |
+| <kbd>Esc</kbd> | Close the panel, then hide the pill |
+
+Every control in the pill and panel is reachable with <kbd>Tab</kbd> and has a screen-reader
+label.
+
+</div>

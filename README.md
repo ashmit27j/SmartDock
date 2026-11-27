@@ -4,6 +4,8 @@ Free, private, voice-first AI overlay for Microsoft Excel on Windows. Full spec:
 
 ## Status
 
+**Phases 6–7 — Polish, safety, packaging and the website.** First-run setup (theme, model, voice, starter toolbar, privacy, a sample workbook to try). Privacy modes in Settings → Privacy: **local-only** (cloud models skipped, other hosts refused), **schema-only** (structure + 5 sample rows) and **private columns** (values masked before they go to a cloud model). Settings live in `%APPDATA%\dev.autoexcel.desktop\settings.json`. Crash reports are saved locally and sent only on opt-in. The NSIS installer bundles ExcelBridge, signs when a certificate is configured, updates itself from GitHub Releases, and its uninstaller closes AutoExcel and the bridge first. The website has Features, Models (with a hardware → model picker), a Gallery with install links, Docs (the commands reference is generated from `packages/commands`), Download (latest GitHub release + checksums), Changelog, Privacy, Terms and Open-source notices. See [ADR 0009](docs/adr/0009-privacy-packaging-website.md).
+
 **Phase 5 — Toolbars, recipes and the pain-point tool pack.** One-click buttons and one-word commands (`dedupe by email`, `sort by date desc`, `/top 10 amount`) run built-in tools with no model call. Toolbars are yours to arrange: several toolbars, picked automatically by workbook name, with five button types (built-in tool, AI prompt with `{variables}`, macro, key sequence, chain). Packs export to `.aetoolbar` files or `autoexcel://install` links. See [ADR 0008](docs/adr/0008-toolbars-recipes-tool-pack.md).
 
 The tool pack (§7.4): Trim & Clean, Text → Number, Normalise Dates, Fix Leading Zeros, Remove Duplicates, Unmerge & Fill, Split / Join, change case, Remove Blank Rows, Find & Replace (regex), Convert to Table, Freeze, Filters, Sort, Transpose, Append Sheets, Combine CSV files from a folder, Safe Import (CSV with long IDs and leading zeros, lossless), Compare Two Sheets, Explain Formula, Fix #Errors, Formula/Lookup builders, Convert to Values, Quick Summary, Pivot / Chart from a sentence, Top/Bottom N, Format as Report, number-format presets, data bars, dropdowns, banded rows, Health Check, Performance Doctor, External Links, Unhide All, Protect, Save Checkpoint, Export to CSV/PDF, Macro Writer and Run Macro (code is always shown before it runs).
@@ -26,6 +28,7 @@ packages/commands Tool Library (built-in tools → deterministic plans) and the 
 packages/recipes  Recipe/toolbar/pack schema, invocation, chains, packs, deep links, starter packs
 bridge/           ExcelBridge (.NET 10): live Excel over COM, ~50 ops, undo journal; live smoke tests
 evals/            End-to-end acceptance driver, Phase 5 tool-pack test, scripted mock model server
+packaging/        winget manifest generator
 docs/             Plan + ADRs
 ```
 
@@ -44,6 +47,12 @@ dotnet build bridge/ExcelBridge      # builds bridge/out/ExcelBridge.exe (the ap
 pnpm dev:desktop                     # Tauri app with hot reload
 pnpm dev:web                         # website on http://localhost:3000
 pnpm lint; pnpm typecheck; pnpm test; pnpm build
+```
+
+Release build (NSIS installer in `apps/desktop/src-tauri/target/release/bundle/nsis`; signs when `AUTOEXCEL_SIGN_PFX` or `AUTOEXCEL_SIGN_THUMBPRINT` is set, see `apps/desktop/scripts/sign.ps1`). Tagging `v<version>` runs the same build in `.github/workflows/release.yml` and adds the updater manifest, checksums and winget manifests:
+
+```powershell
+pnpm --filter @autoexcel/desktop release
 ```
 
 Live tests (need Excel; they only touch the workbook you name, which must be disposable):
@@ -76,6 +85,7 @@ node --experimental-strip-types evals/voice-acceptance.mjs                      
 
 ## Using the overlay
 
+- First launch opens a short setup (Settings → About → "Run first-time setup again" brings it back).
 - The pill docks to Excel's top-right and hides when another app is in front. Drag it anywhere; it remembers the spot relative to Excel.
 - `Ctrl+Shift+Space` focuses/hides it (also: tray icon). `Esc` closes the panel, then hides the pill.
 - Hold `Ctrl+Alt+Space` anywhere (or hold the mic button) and speak, then let go. A quick tap on the mic starts recording and a second tap stops it; `Esc` cancels. A level meter shows while it listens.

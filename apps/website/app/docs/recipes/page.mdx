@@ -1,0 +1,57 @@
+export const metadata = {
+  title: "Recipes & variables",
+  description: "Save prompts, commands, macros, key sequences and chains as one-click buttons.",
+};
+
+<div className="prose-ae">
+
+# Recipes & variables
+
+A **recipe** is anything you want on a button. Make one in **Toolbars & tools → Recipes → New**,
+or click **Save as button** on any finished run (AutoExcel offers this after you've asked the same
+thing three times).
+
+## The five types
+
+| Type | Body | Example |
+| --- | --- | --- |
+| Built-in | A command from the [Tool Library](/docs/commands) | `dedupe by email` |
+| AI prompt | A request with `{variables}` | `Highlight values in {column} above {threshold}` |
+| Macro | A macro name, or VBA code stored with the recipe | `Personal.xlsb!TidyUp` |
+| Key sequence | Excel shortcuts or ribbon keys | `Alt,H,O,I` (autofit columns) |
+| Chain | Other buttons, in order | Trim → Text → Number → Format as Report |
+
+## Variables
+
+Write a variable as `{name}` in an AI prompt or built-in command. For each one you choose where
+its value comes from:
+
+- **Selection** — the address selected in Excel when the button runs, like `Sheet1!B2:B480`.
+- **Ask** — a small form appears with the variable's label and optional default.
+
+`{selection}` is always available without declaring it.
+
+Chains can't stop to ask, so a recipe inside a chain needs every variable filled from the
+selection or a default.
+
+## Names you can type and say
+
+Every recipe has:
+
+- **Commands** — typed in the pill, with or without `/` (`/month-end`, `tidy`).
+- **Spoken names** — phrases that run it from push-to-talk (“tidy up”).
+- An optional **hotkey** label to remind you of a shortcut you set in Excel.
+
+## Toolbars
+
+Make as many toolbars as you like. Give a toolbar workbook-name patterns such as `*budget*` or
+`Q? report*.xlsx` and it switches on by itself when that workbook is active.
+
+## Sharing
+
+**Share → Export .aetoolbar** saves the active toolbar and every recipe it uses as a JSON file in
+`Documents\AutoExcel\Exports`. **Copy install link** gives you an `autoexcel://install?…` link.
+Opening either one shows you what's inside — including any macro code — before it is added.
+Browse ready-made packs in the [gallery](/gallery).
+
+</div>
