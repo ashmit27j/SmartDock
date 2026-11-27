@@ -24,6 +24,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # Model eval harness self-check (golden plans, no model calls).
+      - run: pnpm --filter @autoexcel/agent eval
       - run: pnpm build
 
   bridge:

@@ -1,14 +1,18 @@
 import {
+  type AgentSettings,
   type ApplyResult,
   applyPlan,
+  buildChain,
   composeTask,
-  createLlm,
+  createModeMemory,
   needsConfirm,
   type Plan,
-  type ProviderSettings,
-  planTask,
+  type PlanResult,
+  planWithFallback,
   previewPlan,
+  type Role,
   repairPlan,
+  route,
   type Snapshot,
   type StepPreview,
   type StepResult,
@@ -16,12 +20,13 @@ import {
   type TaskSpec,
   toError,
   type Usage,
+  type UsageEntry,
   undoRun,
   verifyRun,
 } from "@autoexcel/agent";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { bridge, secretFetch } from "./lib/native";
-import { type HistoryEntry, loadHistory, saveHistory } from "./lib/storage";
+import { type HistoryEntry, loadHistory, loadLedger, saveHistory, saveLedger } from "./lib/storage";
 
 type VerifyError = { cell: string; error: string; formula?: string | null };
 
@@ -40,6 +45,10 @@ export type Phase =
       usage: Usage;
       spec?: TaskSpec;
       repairOf?: string;
+      /** Model that produced the plan, models skipped before it, and how it called tools. */
+      served: Pick<PlanResult, "model" | "hops" | "mode">;
+      /** Estimated cost of this run's model calls so far (null: a price is unknown). */
+      cost: number | null;
     }
   | { kind: "applying"; request: string; plan: Plan; done: StepResult[] }
   | {
@@ -53,10 +62,46 @@ export type Phase =
     }
   | { kind: "error"; request?: string; errorKind: string; message: string };
 
-export function useAgent(provider: ProviderSettings) {
+export function useAgent(
+  settings: AgentSettings,
+  updateSettings: (update: (s: AgentSettings) => AgentSettings) => void,
+) {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
+  const [ledger, setLedger] = useState<UsageEntry[]>(() => loadLedger());
   const started = useRef(0);
+  // Read at call time, so a provider switch in Settings applies to the very next request.
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const ledgerRef = useRef(ledger);
+  ledgerRef.current = ledger;
+  /** Cost accumulated by the run in progress. */
+  const runCost = useRef<number | null>(0);
+
+  useEffect(() => saveLedger(ledger), [ledger]);
+
+  const onUsage = useCallback((e: UsageEntry) => {
+    runCost.current = runCost.current === null || e.cost === null ? null : runCost.current + e.cost;
+    setLedger((l) => [...l, e]);
+  }, []);
+
+  const chain = useCallback(
+    (role: Role) =>
+      buildChain(role, settingsRef.current, {
+        makeFetch: secretFetch,
+        ledger: ledgerRef.current,
+        onUsage,
+      }),
+    [onUsage],
+  );
+
+  const planOptions = useCallback(() => {
+    const s = settingsRef.current;
+    const memory = createModeMemory(structuredClone(s.modeStats), (stats) =>
+      updateSettings((cur) => ({ ...cur, modeStats: structuredClone(stats) })),
+    );
+    return { mode: s.toolMode, memory };
+  }, [updateSettings]);
   const busy = phase.kind === "thinking" || phase.kind === "applying";
 
   const recordHistory = useCallback((update: (h: HistoryEntry[]) => HistoryEntry[]) => {
@@ -78,6 +123,7 @@ export function useAgent(provider: ProviderSettings) {
       plan: Plan,
       snap: Snapshot,
       usage: Usage,
+      served: Pick<PlanResult, "model" | "hops" | "mode">,
       extra: { spec?: TaskSpec; repairOf?: string } = {},
     ) => {
       if (plan.question && plan.steps.length === 0) {
@@ -85,7 +131,17 @@ export function useAgent(provider: ProviderSettings) {
         return;
       }
       const previews = await previewPlan(bridge, plan, snap.workbook);
-      setPhase({ kind: "preview", request, plan, previews, snap, usage, ...extra });
+      setPhase({
+        kind: "preview",
+        request,
+        plan,
+        previews,
+        snap,
+        usage,
+        served,
+        cost: runCost.current,
+        ...extra,
+      });
     },
     [],
   );
@@ -95,14 +151,21 @@ export function useAgent(provider: ProviderSettings) {
     async (request: string, spec: TaskSpec, snap: Snapshot) => {
       try {
         setPhase({ kind: "thinking", request, stage: "planning" });
-        const llm = createLlm(provider, secretFetch);
-        const { plan, usage } = await planTask(llm, request, snap, { spec });
-        await showPlan(request, plan, snap, usage, { spec });
+        const planners = chain("planner");
+        // A quick classification on the fast model only when one is set; keywords otherwise.
+        const router = settingsRef.current.roles.composer ? chain("composer")[0] : undefined;
+        const { ops } = await route(request, { spec, router });
+        const r = await planWithFallback(planners, request, snap, {
+          spec,
+          ops,
+          ...planOptions(),
+        });
+        await showPlan(request, r.plan, snap, r.usage, r, { spec });
       } catch (e) {
         fail(e, request);
       }
     },
-    [provider, fail, showPlan],
+    [chain, planOptions, fail, showPlan],
   );
 
   /**
@@ -116,6 +179,7 @@ export function useAgent(provider: ProviderSettings) {
     ) => {
       if (!request.trim() || busy) return;
       started.current = performance.now();
+      runCost.current = 0;
       const source = opts.source ?? "text";
       try {
         setPhase({ kind: "thinking", request, stage: "reading" });
@@ -152,7 +216,7 @@ export function useAgent(provider: ProviderSettings) {
 
   const apply = useCallback(async () => {
     if (phase.kind !== "preview") return;
-    const { request, plan, snap, usage, spec } = phase;
+    const { request, plan, snap, usage, spec, served } = phase;
     const done: StepResult[] = [];
     setPhase({ kind: "applying", request, plan, done });
     try {
@@ -173,12 +237,14 @@ export function useAgent(provider: ProviderSettings) {
         request,
         summary: plan.summary,
         workbook: snap.workbook,
-        model: `${provider.kind}/${provider.model}`,
+        model: served.model,
         steps: plan.steps.map((s) => s.label),
         status: result.failedAt === undefined ? "applied" : "partial",
         at: new Date().toISOString(),
         durationMs: Math.round(performance.now() - started.current),
         tokens: { input: usage.inputTokens, output: usage.outputTokens },
+        cost: runCost.current,
+        ...(served.hops?.length ? { hops: served.hops.map((h) => h.model) } : {}),
         ...(spec?.source === "voice" ? { source: "voice" as const } : {}),
       };
       recordHistory((h) => [entry, ...h]);
@@ -186,7 +252,7 @@ export function useAgent(provider: ProviderSettings) {
     } catch (e) {
       fail(e, request);
     }
-  }, [phase, provider, recordHistory, fail]);
+  }, [phase, recordHistory, fail]);
 
   /** One AI repair attempt for error cells found by verify; shown as a new preview. */
   const repair = useCallback(async () => {
@@ -194,13 +260,13 @@ export function useAgent(provider: ProviderSettings) {
     const { request, plan, errors, snap, result } = phase;
     try {
       setPhase({ kind: "thinking", request, stage: "planning" });
-      const llm = createLlm(provider, secretFetch);
-      const fix = await repairPlan(llm, request, snap, plan, errors);
-      await showPlan(request, fix.plan, snap, fix.usage, { repairOf: result.runId });
+      runCost.current = 0;
+      const fix = await repairPlan(chain("planner"), request, snap, plan, errors, planOptions());
+      await showPlan(request, fix.plan, snap, fix.usage, fix, { repairOf: result.runId });
     } catch (e) {
       fail(e, request);
     }
-  }, [phase, provider, fail, showPlan]);
+  }, [phase, chain, planOptions, fail, showPlan]);
 
   const undo = useCallback(
     async (runId?: string) => {
@@ -231,5 +297,5 @@ export function useAgent(provider: ProviderSettings) {
     [],
   );
 
-  return { phase, history, busy, submit, confirm, apply, repair, undo, reset, showError };
+  return { phase, history, ledger, busy, submit, confirm, apply, repair, undo, reset, showError };
 }

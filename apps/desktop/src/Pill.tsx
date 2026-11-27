@@ -1,4 +1,4 @@
-import { type ProviderSettings, type Snapshot, snapshot } from "@autoexcel/agent";
+import { type AgentSettings, type Snapshot, snapshot } from "@autoexcel/agent";
 import {
   applyTheme,
   cn,
@@ -26,7 +26,7 @@ import { RunView } from "./components/RunView";
 import { SettingsView } from "./components/SettingsView";
 import { VoiceSettings } from "./components/VoiceSettings";
 import { bridge, inTauri, overlay } from "./lib/native";
-import { loadProvider, saveProvider } from "./lib/storage";
+import { loadSettings, saveSettings } from "./lib/storage";
 import { useAgent } from "./useAgent";
 import { useVoice } from "./useVoice";
 
@@ -87,8 +87,15 @@ export function Pill() {
   const [theme, setTheme] = useState<Theme>(() => readStoredTheme() ?? systemTheme());
   const [text, setText] = useState("");
   const [view, setView] = useState<View>(null);
-  const [provider, setProvider] = useState<ProviderSettings>(loadProvider);
-  const agent = useAgent(provider);
+  const [settings, setSettings] = useState<AgentSettings>(loadSettings);
+  const updateSettings = useCallback((update: (s: AgentSettings) => AgentSettings) => {
+    setSettings((s) => {
+      const next = update(s);
+      saveSettings(next);
+      return next;
+    });
+  }, []);
+  const agent = useAgent(settings, updateSettings);
   const status = useExcelStatus();
   const { phase, undo, reset } = agent;
   const prefetch = useRef<Promise<Snapshot> | null>(null);
@@ -159,11 +166,6 @@ export function Pill() {
       void off.then((f) => f());
     };
   }, [undo]);
-
-  const updateProvider = (s: ProviderSettings) => {
-    setProvider(s);
-    saveProvider(s);
-  };
 
   const toggleTheme = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";
@@ -306,9 +308,9 @@ export function Pill() {
               <div className="space-y-5">
                 <section aria-labelledby="settings-model">
                   <h3 id="settings-model" className="mb-2 text-xs font-medium text-fg">
-                    Model
+                    Models
                   </h3>
-                  <SettingsView value={provider} onChange={updateProvider} />
+                  <SettingsView value={settings} onChange={updateSettings} ledger={agent.ledger} />
                 </section>
                 <section aria-labelledby="settings-voice">
                   <h3 id="settings-voice" className="mb-2 text-xs font-medium text-fg">

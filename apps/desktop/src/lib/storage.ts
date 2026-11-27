@@ -1,10 +1,16 @@
-import { PROVIDERS, type ProviderSettings } from "@autoexcel/agent";
+import {
+  type AgentSettings,
+  migrateSettings,
+  pruneLedger,
+  type UsageEntry,
+} from "@autoexcel/agent";
 
 // Non-secret preferences only. API keys live in Windows Credential Manager (see native.ts).
-// Phase 3 moves settings to tauri-plugin-store and history to the SQLite journal.
 
-const SETTINGS_KEY = "ae-provider";
+const SETTINGS_KEY = "ae-settings";
+const LEGACY_PROVIDER_KEY = "ae-provider";
 const HISTORY_KEY = "ae-history";
+const USAGE_KEY = "ae-usage";
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -23,17 +29,23 @@ function write(key: string, value: unknown): void {
   }
 }
 
-export function loadProvider(): ProviderSettings {
-  const def = PROVIDERS.ollama;
-  return read<ProviderSettings>(SETTINGS_KEY, {
-    kind: "ollama",
-    baseUrl: def.baseUrl,
-    model: def.model,
-  });
+/** Model settings; carries a Phase 1–2 single-provider setting over on first run. */
+export function loadSettings(): AgentSettings {
+  return migrateSettings(
+    read<unknown>(SETTINGS_KEY, null) ?? read<unknown>(LEGACY_PROVIDER_KEY, null),
+  );
 }
 
-export function saveProvider(s: ProviderSettings): void {
+export function saveSettings(s: AgentSettings): void {
   write(SETTINGS_KEY, s);
+}
+
+export function loadLedger(): UsageEntry[] {
+  return pruneLedger(read<UsageEntry[]>(USAGE_KEY, []));
+}
+
+export function saveLedger(entries: readonly UsageEntry[]): void {
+  write(USAGE_KEY, pruneLedger(entries));
 }
 
 export interface HistoryEntry {
@@ -47,6 +59,10 @@ export interface HistoryEntry {
   at: string;
   durationMs: number;
   tokens: { input: number; output: number };
+  /** Estimated USD for the run's model calls; null when a price was unknown. */
+  cost?: number | null;
+  /** Models skipped by the fallback chain before `model` answered. */
+  hops?: string[];
   /** Set when the request was spoken. */
   source?: "voice";
 }

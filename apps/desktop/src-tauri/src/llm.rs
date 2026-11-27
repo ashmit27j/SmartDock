@@ -36,6 +36,14 @@ pub struct LlmResponse {
     pub body: String,
 }
 
+/// Headers that carry API keys. Whatever the webview puts in them (e.g. the AI SDK's placeholder
+/// key) is dropped; the real key comes only from the credential store below.
+fn is_credential_header(name: &str) -> bool {
+    ["authorization", "x-api-key", "api-key", "x-goog-api-key"]
+        .iter()
+        .any(|h| name.eq_ignore_ascii_case(h))
+}
+
 #[tauri::command]
 pub async fn llm_fetch(req: LlmRequest) -> Result<LlmResponse, String> {
     let url = reqwest::Url::parse(&req.url).map_err(|e| format!("Bad URL: {e}"))?;
@@ -51,7 +59,7 @@ pub async fn llm_fetch(req: LlmRequest) -> Result<LlmResponse, String> {
     let mut builder = client.request(method, url);
     for (k, v) in &req.headers {
         // The webview never supplies credentials itself.
-        if k.eq_ignore_ascii_case("authorization") || k.eq_ignore_ascii_case("x-api-key") {
+        if is_credential_header(k) {
             continue;
         }
         builder = builder.header(k, v);
@@ -63,7 +71,8 @@ pub async fn llm_fetch(req: LlmRequest) -> Result<LlmResponse, String> {
         None => None,
     } {
         builder = match &req.auth_header {
-            Some(h) => builder.header(h.as_str(), key),
+            Some(h) if is_credential_header(h) => builder.header(h.as_str(), key),
+            Some(_) => return Err("Unsupported auth header.".into()),
             None => builder.bearer_auth(key),
         };
     }
@@ -95,4 +104,18 @@ pub async fn llm_fetch(req: LlmRequest) -> Result<LlmResponse, String> {
         headers,
         body,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_credential_header;
+
+    #[test]
+    fn credential_headers_are_recognised_case_insensitively() {
+        for h in ["Authorization", "x-api-key", "API-KEY", "x-goog-api-key"] {
+            assert!(is_credential_header(h), "{h}");
+        }
+        assert!(!is_credential_header("content-type"));
+        assert!(!is_credential_header("anthropic-version"));
+    }
 }

@@ -74,7 +74,12 @@ export function extractJson(text: string): unknown {
 
 /** Validate a model reply into a Plan. Throws PlanError with a message the model can act on. */
 export function parsePlan(text: string): Plan {
-  const parsed = PlanSchema.safeParse(extractJson(text));
+  return validatePlan(extractJson(text), text);
+}
+
+/** Validate a raw plan object (from JSON text or from native tool calls) against the op catalogue. */
+export function validatePlan(raw: unknown, text = JSON.stringify(raw)): Plan {
+  const parsed = PlanSchema.safeParse(raw);
   if (!parsed.success)
     throw new PlanError(`Plan shape is wrong: ${z.prettifyError(parsed.error)}`, text);
 

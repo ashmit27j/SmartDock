@@ -31,29 +31,40 @@ const NULL_BODY = new Set([101, 204, 205, 304]);
 
 /**
  * `fetch` for model providers, executed in Rust (no CORS; the API key named by `secretName`
- * is added from Windows Credential Manager and never enters this webview).
+ * is added from Windows Credential Manager, in `authHeader` or as a Bearer token, and never
+ * enters this webview).
  */
-export const secretFetch: SecretFetch = (secretName) => async (input, init) => {
-  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-  const headers: Record<string, string> = {};
-  new Headers(init?.headers).forEach((v, k) => {
-    headers[k] = v;
-  });
-  const body =
-    typeof init?.body === "string"
-      ? init.body
-      : init?.body
-        ? await new Response(init.body).text()
-        : undefined;
-  if (!inTauri) return fetch(input, init);
-  const res = await invoke<NativeResponse>("llm_fetch", {
-    req: { url, method: init?.method ?? "GET", headers, body, authSecret: secretName },
-  });
-  return new Response(NULL_BODY.has(res.status) ? null : res.body, {
-    status: res.status,
-    headers: res.headers,
-  });
-};
+export const secretFetch: SecretFetch =
+  ({ secretName, authHeader, timeoutMs }) =>
+  async (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const headers: Record<string, string> = {};
+    new Headers(init?.headers).forEach((v, k) => {
+      headers[k] = v;
+    });
+    const body =
+      typeof init?.body === "string"
+        ? init.body
+        : init?.body
+          ? await new Response(init.body).text()
+          : undefined;
+    if (!inTauri) return fetch(input, init);
+    const res = await invoke<NativeResponse>("llm_fetch", {
+      req: {
+        url,
+        method: init?.method ?? "GET",
+        headers,
+        body,
+        authSecret: secretName,
+        authHeader,
+        timeoutMs,
+      },
+    });
+    return new Response(NULL_BODY.has(res.status) ? null : res.body, {
+      status: res.status,
+      headers: res.headers,
+    });
+  };
 
 export const secrets = {
   has: (name: string) =>

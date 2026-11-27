@@ -3,19 +3,28 @@ export {
   applyPlan,
   BridgeCallError,
   type BridgeLike,
+  createModeMemory,
   type Llm,
   type LlmReply,
+  type ModeStats,
+  type PlanOptions,
   type PlanResult,
+  planFromToolCalls,
   planTask,
+  planWithFallback,
   previewPlan,
   repairPlan,
   type StepPreview,
   type StepResult,
   snapshot,
+  type ToolMode,
+  type ToolModeMemory,
   toError,
+  toolsFor,
   type Usage,
   undoRun,
   verifyRun,
+  withFallback,
 } from "./agent";
 export {
   type Ambiguity,
@@ -29,14 +38,80 @@ export {
   type TaskSpec,
   type TaskTarget,
 } from "./composer";
-export { OP_BY_NAME, OPS, type OpName, opCatalogue, type Risk } from "./ops";
-export { extractJson, type Plan, PlanError, type PlanStep, parsePlan, planRisk } from "./plan";
-export { buildInstructions, buildPrompt, type Snapshot } from "./prompt";
 export {
+  classifyError,
   createLlm,
+  LlmError,
+  type LlmErrorKind,
+  type LlmOptions,
+  type ToolReply,
+  type ToolSpec,
+} from "./llm";
+export {
+  KNOWN_PRICES,
   listModels,
-  PROVIDERS,
-  type ProviderKind,
-  type ProviderSettings,
+  type ModelInfo,
+  type Price,
+  parseModelEntry,
+  parseOllamaShow,
+  probeLocal,
   type SecretFetch,
-} from "./providers";
+} from "./models";
+export { OP_BY_NAME, OPS, type OpName, opCatalogue, type Risk } from "./ops";
+export {
+  extractJson,
+  type Plan,
+  PlanError,
+  type PlanStep,
+  parsePlan,
+  planRisk,
+  validatePlan,
+} from "./plan";
+export { buildInstructions, buildPrompt, buildToolInstructions, type Snapshot } from "./prompt";
+export {
+  isLocal,
+  type ModelRef,
+  PROVIDER_BY_ID,
+  PROVIDER_DEFS,
+  type ProviderApi,
+  type ProviderConfig,
+  type ProviderDef,
+  type ProviderId,
+  type ProviderSection,
+  providerDef,
+  type ResolvedModel,
+  refLabel,
+  resolveModel,
+  SECTION_LABEL,
+  sameRef,
+} from "./registry";
+export {
+  GROUPS,
+  opsFor,
+  parseGroups,
+  type Route,
+  route,
+  routeByKeywords,
+  type ToolGroup,
+} from "./router";
+export {
+  type AgentSettings,
+  buildChain,
+  type ChainContext,
+  chainRefs,
+  defaultSettings,
+  knownFree,
+  metered,
+  migrateSettings,
+} from "./settings";
+export {
+  costOf,
+  formatCost,
+  overBudget,
+  priceFor,
+  pruneLedger,
+  type Role,
+  summarize,
+  type Totals,
+  type UsageEntry,
+} from "./usage";
