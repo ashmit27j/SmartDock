@@ -112,11 +112,23 @@ export const OPS = [
     doc:
       'format.conditional {range, rule:"expression", formula:"=<formula relative to the FIRST cell of range>", fill?, fontColor?, bold?} | ' +
       '{range, rule:"cellValue", operator:"gt"|"ge"|"lt"|"le"|"eq"|"ne"|"between"|"notBetween", value, value2?, fill?} | ' +
-      '{range, rule:"duplicates"|"unique"|"blanks", fill?} | {range, rule:"textContains", text, fill?}. ' +
+      '{range, rule:"duplicates"|"unique"|"blanks", fill?} | {range, rule:"textContains", text, fill?} | ' +
+      '{range, rule:"top"|"bottom", rank?=10, percent?, fill?}. ' +
       "To highlight whole rows use the full row range (e.g. A2:H500) and lock columns with $ (=$D2<TODAY()).",
     args: z.object({
       range,
-      rule: z.enum(["expression", "cellValue", "duplicates", "unique", "textContains", "blanks"]),
+      rule: z.enum([
+        "expression",
+        "cellValue",
+        "duplicates",
+        "unique",
+        "textContains",
+        "blanks",
+        "top",
+        "bottom",
+      ]),
+      rank: z.number().int().min(1).max(1000).optional(),
+      percent: z.boolean().optional(),
       formula: z.string().optional(),
       operator: z.enum(["gt", "ge", "lt", "le", "eq", "ne", "between", "notBetween"]).optional(),
       value: z.union([z.string(), z.number()]).optional(),
@@ -134,7 +146,9 @@ export const OPS = [
             ? `${a.operator} ${a.value}${a.value2 !== undefined ? `…${a.value2}` : ""}`
             : a.rule === "textContains"
               ? `contains "${a.text}"`
-              : a.rule
+              : a.rule === "top" || a.rule === "bottom"
+                ? `in the ${a.rule} ${a.rank ?? 10}${a.percent ? "%" : ""}`
+                : a.rule
       }`,
   }),
   spec({
@@ -274,6 +288,258 @@ export const OPS = [
     args: z.object({ range, keys: z.array(column).optional(), hasHeaders: z.boolean().optional() }),
     label: (a) =>
       `Remove duplicate rows in ${a.range}${a.keys?.length ? ` by ${a.keys.join(", ")}` : ""}`,
+  }),
+  // ---------- Phase 5 tool pack ----------
+  spec({
+    op: "clean.textToNumber",
+    risk: "modifies",
+    doc: 'clean.textToNumber {range, keepLeadingZeros?=true} — numbers stored as text ("1,234", "$12", "(5)", "7%") become real numbers; IDs with leading zeros and >15 digits stay text',
+    args: z.object({ range, keepLeadingZeros: z.boolean().optional() }),
+    label: (a) => `Convert text to numbers in ${a.range}`,
+  }),
+  spec({
+    op: "clean.normaliseDates",
+    risk: "modifies",
+    doc: 'clean.normaliseDates {range, order?:"auto"|"dmy"|"mdy"|"ymd", format?="yyyy-mm-dd"} — text dates become real dates',
+    args: z.object({
+      range,
+      order: z.enum(["auto", "dmy", "mdy", "ymd"]).optional(),
+      format: z.string().optional(),
+    }),
+    label: (a) =>
+      `Turn text dates into real dates in ${a.range}${a.order && a.order !== "auto" ? ` (${a.order.toUpperCase()})` : ""}`,
+  }),
+  spec({
+    op: "clean.fixLeadingZeros",
+    risk: "modifies",
+    doc: "clean.fixLeadingZeros {range, width?} — restore leading zeros on IDs/zip codes (pads to width, keeps them as text)",
+    args: z.object({ range, width: z.number().int().min(1).max(30).optional() }),
+    label: (a) => `Restore leading zeros in ${a.range}${a.width ? ` (${a.width} digits)` : ""}`,
+  }),
+  spec({
+    op: "clean.unmergeFill",
+    risk: "modifies",
+    doc: "clean.unmergeFill {range} — unmerge cells and fill every cell with the merged value",
+    args: z.object({ range }),
+    label: (a) => `Unmerge and fill ${a.range}`,
+  }),
+  spec({
+    op: "clean.split",
+    risk: "modifies",
+    doc: 'clean.split {range:<one column>, delimiter?:","|"space"|"tab"|";"|"<text>", maxParts?, hasHeaders?=true} — split into new columns inserted to the right',
+    args: z.object({
+      range,
+      delimiter: z.string().min(1).optional(),
+      maxParts: z.number().int().min(2).max(50).optional(),
+      hasHeaders: z.boolean().optional(),
+    }),
+    label: (a) => `Split ${a.range} by "${a.delimiter ?? ","}"`,
+  }),
+  spec({
+    op: "clean.join",
+    risk: "modifies",
+    doc: 'clean.join {range:<columns to join>, separator?=" ", header?, hasHeaders?=true} — joined text goes in a new column inserted to the right',
+    args: z.object({
+      range,
+      separator: z.string().optional(),
+      header: z.string().optional(),
+      hasHeaders: z.boolean().optional(),
+    }),
+    label: (a) => `Join ${a.range} with "${a.separator ?? " "}" into a new column`,
+  }),
+  spec({
+    op: "clean.case",
+    risk: "modifies",
+    doc: 'clean.case {range, mode:"upper"|"lower"|"proper"|"sentence"}',
+    args: z.object({ range, mode: z.enum(["upper", "lower", "proper", "sentence"]) }),
+    label: (a) => `${a.mode[0]?.toUpperCase()}${a.mode.slice(1)} case in ${a.range}`,
+  }),
+  spec({
+    op: "clean.removeBlankRows",
+    risk: "destructive",
+    doc: "clean.removeBlankRows {range} — remove rows that are blank across the whole range (cells below move up)",
+    args: z.object({ range }),
+    label: (a) => `Remove blank rows in ${a.range}`,
+  }),
+  spec({
+    op: "clean.findReplace",
+    risk: "modifies",
+    doc: "clean.findReplace {range, find, replace?, regex?, matchCase?, wholeCell?} — in text cells only",
+    args: z.object({
+      range,
+      find: z.string().min(1),
+      replace: z.string().optional(),
+      regex: z.boolean().optional(),
+      matchCase: z.boolean().optional(),
+      wholeCell: z.boolean().optional(),
+    }),
+    label: (a) => `Replace "${a.find}" with "${a.replace ?? ""}" in ${a.range}`,
+  }),
+  spec({
+    op: "formula.toValues",
+    risk: "modifies",
+    doc: "formula.toValues {range} — replace formulas with their current values",
+    args: z.object({ range }),
+    label: (a) => `Convert formulas to values in ${a.range}`,
+  }),
+  spec({
+    op: "structure.transpose",
+    risk: "modifies",
+    doc: "structure.transpose {range, destination:<top-left cell, e.g. Sheet2!A1>} — rows ↔ columns, as values",
+    args: z.object({ range, destination: range }),
+    label: (a) => `Transpose ${a.range} to ${a.destination}`,
+  }),
+  spec({
+    op: "analysis.summary",
+    risk: "safe",
+    doc: "analysis.summary {range, hasHeaders?=true} — read-only stats per column (count, blanks, distinct, sum, average, min, max)",
+    args: z.object({ range, hasHeaders: z.boolean().optional() }),
+    label: (a) => `Summarise ${a.range}`,
+  }),
+  spec({
+    op: "analysis.compare",
+    risk: "safe",
+    doc: "analysis.compare {range, other, key?:<column>, hasHeaders?=true} — read-only list of differences between two ranges/sheets; with key, rows are matched by that column",
+    args: z.object({
+      range,
+      other: range,
+      key: column.optional(),
+      hasHeaders: z.boolean().optional(),
+    }),
+    label: (a) => `Compare ${a.range} with ${a.other}${a.key ? ` by ${a.key}` : ""}`,
+  }),
+  spec({
+    op: "audit.health",
+    risk: "safe",
+    doc: 'audit.health {focus?:"all"|"performance"|"links"} — read-only workbook check: errors, numbers stored as text, merged cells, hidden sheets, external links, volatile formulas, bloated used ranges',
+    args: z.object({ focus: z.enum(["all", "performance", "links"]).optional() }),
+    label: (a) =>
+      a.focus === "performance"
+        ? "Performance check"
+        : a.focus === "links"
+          ? "List external links"
+          : "Workbook health check",
+  }),
+  spec({
+    op: "analysis.pivot",
+    risk: "modifies",
+    doc: 'analysis.pivot {range:<data with headers>, rows?:[column], columns?:[column], values:[{column, fn:"sum"|"count"|"average"|"max"|"min"}], sheet?} — PivotTable on a new sheet',
+    args: z.object({
+      range,
+      rows: z.array(column).optional(),
+      columns: z.array(column).optional(),
+      values: z
+        .array(
+          z.object({ column, fn: z.enum(["sum", "count", "average", "max", "min"]).optional() }),
+        )
+        .min(1),
+      sheet: z.string().min(1).max(31).optional(),
+    }),
+    label: (a) =>
+      `Pivot: ${a.values.map((v) => `${v.fn ?? "sum"} of ${v.column}`).join(", ")}${a.rows?.length ? ` by ${a.rows.join(", ")}` : ""}${a.columns?.length ? ` across ${a.columns.join(", ")}` : ""}`,
+  }),
+  spec({
+    op: "analysis.chart",
+    risk: "safe",
+    doc: 'analysis.chart {range:<labels + series, headers in row 1>, type?:"column"|"bar"|"line"|"pie"|"scatter"|"area"|"stacked", title?} — chart placed beside the data',
+    args: z.object({
+      range,
+      type: z.enum(["column", "bar", "line", "pie", "scatter", "area", "stacked"]).optional(),
+      title: z.string().optional(),
+    }),
+    label: (a) => `${a.type ?? "Column"} chart of ${a.range}${a.title ? ` "${a.title}"` : ""}`,
+  }),
+  spec({
+    op: "format.dataBars",
+    risk: "safe",
+    doc: 'format.dataBars {range, color?:"#RRGGBB"}',
+    args: z.object({ range, color: color.optional() }),
+    label: (a) => `Data bars on ${a.range}`,
+  }),
+  spec({
+    op: "format.validation",
+    risk: "safe",
+    doc: 'format.validation {range, list?:["Open","Paid"], source?:"=Lists!A1:A5", allowBlank?=true} — dropdown list',
+    args: z
+      .object({
+        range,
+        list: z.array(z.string()).min(1).optional(),
+        source: z.string().optional(),
+        allowBlank: z.boolean().optional(),
+      })
+      .refine((a) => a.list || a.source, "give list or source"),
+    label: (a) =>
+      `Dropdown on ${a.range}: ${a.list ? a.list.slice(0, 4).join(", ") + (a.list.length > 4 ? "…" : "") : a.source}`,
+  }),
+  spec({
+    op: "data.importCsv",
+    risk: "modifies",
+    doc: "data.importCsv {path, sheet?, delimiter?, hasHeaders?=true} — Safe Import to a new sheet: IDs, leading zeros and long numbers stay exact",
+    args: z.object({
+      path: z.string().min(1),
+      sheet: z.string().min(1).max(31).optional(),
+      delimiter: z.string().optional(),
+      hasHeaders: z.boolean().optional(),
+    }),
+    label: (a) => `Import ${a.path.split(/[\\/]/).pop()} safely`,
+  }),
+  spec({
+    op: "data.combineCsv",
+    risk: "modifies",
+    doc: 'data.combineCsv {folder, pattern?="*.csv", sheet?} — stack every CSV in a folder into one new sheet with a Source column',
+    args: z.object({
+      folder: z.string().min(1),
+      pattern: z.string().optional(),
+      sheet: z.string().min(1).max(31).optional(),
+    }),
+    label: (a) => `Combine ${a.pattern ?? "*.csv"} from ${a.folder}`,
+  }),
+  spec({
+    op: "structure.appendSheets",
+    risk: "modifies",
+    doc: "structure.appendSheets {sheets:[name, name, ...], name?} — stack sheets (columns matched by header) into a new sheet",
+    args: z.object({
+      sheets: z.array(z.string().min(1)).min(2),
+      name: z.string().max(31).optional(),
+    }),
+    label: (a) => `Append sheets ${a.sheets.join(", ")}`,
+  }),
+  spec({
+    op: "workbook.unhide",
+    risk: "safe",
+    doc: "workbook.unhide {sheets?=true, rows?=true, columns?=true, sheet?} — show hidden sheets, rows and columns",
+    args: z.object({
+      sheets: z.boolean().optional(),
+      rows: z.boolean().optional(),
+      columns: z.boolean().optional(),
+      sheet: z.string().optional(),
+    }),
+    label: (a) => `Unhide ${a.sheet ? `in ${a.sheet}` : "everything"}`,
+  }),
+  spec({
+    op: "workbook.protectSheet",
+    risk: "safe",
+    doc: "workbook.protectSheet {sheet, protect:true|false} — no password",
+    args: z.object({ sheet: z.string().optional(), protect: z.boolean() }),
+    label: (a) => `${a.protect ? "Protect" : "Unprotect"} sheet ${a.sheet ?? "(active)"}`,
+  }),
+  spec({
+    op: "export.csv",
+    risk: "safe",
+    doc: "export.csv {sheet?, range?, path?} — save as UTF-8 CSV (default: Documents\\AutoExcel\\Exports)",
+    args: z.object({
+      sheet: z.string().optional(),
+      range: range.optional(),
+      path: z.string().optional(),
+    }),
+    label: (a) => `Export ${a.range ?? a.sheet ?? "sheet"} to CSV`,
+  }),
+  spec({
+    op: "export.pdf",
+    risk: "safe",
+    doc: "export.pdf {sheet?, path?} — save the sheet as PDF (default: Documents\\AutoExcel\\Exports)",
+    args: z.object({ sheet: z.string().optional(), path: z.string().optional() }),
+    label: (a) => `Export ${a.sheet ?? "sheet"} to PDF`,
   }),
 ] as const;
 

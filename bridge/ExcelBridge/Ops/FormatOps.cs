@@ -185,7 +185,8 @@ public static class FormatOps
             "textContains" => fcs.Add(Excel.XlFormatConditionType.xlTextString, Type.Missing, Type.Missing,
                 Type.Missing, c.P.ReqStr("text"), Excel.XlContainsOperator.xlContains),
             "blanks" => fcs.Add(Excel.XlFormatConditionType.xlBlanksCondition),
-            _ => throw BridgeException.BadParams("rule must be expression, cellValue, duplicates, unique, textContains or blanks"),
+            "top" or "bottom" => TopBottom(c, fcs, rule == "top"),
+            _ => throw BridgeException.BadParams("rule must be expression, cellValue, duplicates, unique, textContains, blanks, top or bottom"),
         };
         c.Inverse(new JsonObject
         {
@@ -197,6 +198,15 @@ public static class FormatOps
         if (fontColor is not null) fc.Font.Color = Cells.ParseColor(fontColor);
         if (bold is { } b) fc.Font.Bold = b;
         return new JsonObject { ["address"] = Cells.Addr(r), ["rules"] = fcs.Count };
+    }
+
+    private static object TopBottom(OpContext c, Excel.FormatConditions fcs, bool top)
+    {
+        var t = (Excel.Top10)fcs.AddTop10();
+        t.TopBottom = top ? Excel.XlTopBottom.xlTop10Top : Excel.XlTopBottom.xlTop10Bottom;
+        t.Rank = Math.Clamp(c.P.Int("rank") ?? 10, 1, 1000);
+        t.Percent = c.P.Bool("percent") ?? false;
+        return t;
     }
 
     private static object DupeUnique(Excel.FormatConditions fcs, Excel.XlDupeUnique kind)

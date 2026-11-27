@@ -265,6 +265,11 @@ pub fn start(pill: isize) {
         .expect("spawn tracker thread");
 }
 
+/// The Excel main window the overlay last docked to.
+pub fn excel_hwnd() -> Option<isize> {
+    state().excel
+}
+
 /// True while the overlay is docked to an Excel window.
 pub fn is_docked() -> bool {
     state().excel.is_some()

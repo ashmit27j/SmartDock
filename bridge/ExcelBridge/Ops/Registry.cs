@@ -19,6 +19,10 @@ public static class Registry
         FormatOps.Register();
         StructureOps.Register();
         DataOps.Register();
+        CleanOps.Register();
+        AnalysisOps.Register();
+        WorkbookOps.Register();
+        VbaOps.Register();
     }
 
     internal static void Add(string name, bool mutating, OpHandler handler) =>

@@ -76,7 +76,8 @@ public static class Undo
             {
                 var fcs = Ws().Range[e.ReqStr("address")].FormatConditions;
                 var keep = e.Int("keep") ?? 0;
-                while (fcs.Count > keep) ((Excel.FormatCondition)fcs.Item(fcs.Count)).Delete();
+                // Top10, Databar, UniqueValues… are not FormatCondition objects: delete late-bound.
+                while (fcs.Count > keep) ((dynamic)fcs.Item(fcs.Count)).Delete();
                 break;
             }
             case "restoreAutoFilter":
@@ -98,6 +99,48 @@ public static class Undo
             case "renameSheet":
                 Ws("from").Name = e.ReqStr("to");
                 break;
+            case "insertCells":
+                Ws().Range[e.ReqStr("address")].Insert(Excel.XlInsertShiftDirection.xlShiftDown);
+                break;
+            case "merge":
+            {
+                var ws = Ws();
+                var alerts = app.DisplayAlerts;
+                app.DisplayAlerts = false;
+                try
+                {
+                    foreach (var a in e.Arr("areas")!) ws.Range[a!.GetValue<string>()].Merge();
+                }
+                finally { app.DisplayAlerts = alerts; }
+                break;
+            }
+            case "deleteChart":
+                ((Excel.ChartObject)((Excel.ChartObjects)Ws().ChartObjects()).Item(e.ReqStr("name"))).Delete();
+                break;
+            case "deleteValidation":
+                Ws().Range[e.ReqStr("address")].Validation.Delete();
+                break;
+            case "protect":
+                Ws().Protect(AllowFormattingColumns: true, AllowSorting: true, AllowFiltering: true);
+                break;
+            case "unprotect":
+                Ws().Unprotect();
+                break;
+            case "restoreHidden":
+            {
+                Excel.Worksheet Named(string n)
+                {
+                    foreach (Excel.Worksheet ws in wb.Worksheets) if (ws.Name == n) return ws;
+                    throw new BridgeException("sheet_not_found", $"Sheet '{n}' no longer exists; cannot undo this step.");
+                }
+                foreach (var r in e.Arr("rows")!.OfType<JsonObject>())
+                    Named(r.ReqStr("sheet")).Range[r.ReqStr("address")].EntireRow.Hidden = true;
+                foreach (var col in e.Arr("columns")!.OfType<JsonObject>())
+                    Named(col.ReqStr("sheet")).Range[col.ReqStr("address")].EntireColumn.Hidden = true;
+                foreach (var s in e.Arr("sheets")!.OfType<JsonObject>())
+                    Named(s.ReqStr("name")).Visible = (Excel.XlSheetVisibility)(s.Int("visible") ?? 0);
+                break;
+            }
             default:
                 throw new BridgeException("bad_journal", $"Unknown undo step '{e.Str("kind")}'.");
         }

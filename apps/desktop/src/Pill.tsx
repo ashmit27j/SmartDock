@@ -1,4 +1,5 @@
 import { type AgentSettings, type Snapshot, snapshot } from "@autoexcel/agent";
+import { type Library, PackError, parseDeepLink, parsePack, toolbarFor } from "@autoexcel/recipes";
 import {
   applyTheme,
   cn,
@@ -9,46 +10,59 @@ import {
   type Theme,
 } from "@autoexcel/ui";
 import { listen } from "@tauri-apps/api/event";
+import { Blocks, GripVertical, History, Moon, Settings2, Sun, X } from "lucide-react";
 import {
-  CopyMinus,
-  GripVertical,
-  History,
-  Moon,
-  Settings2,
-  Snowflake,
-  Sun,
-  Table2,
-  X,
-} from "lucide-react";
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { HistoryView } from "./components/HistoryView";
+import { LibraryView } from "./components/LibraryView";
 import { RunView } from "./components/RunView";
 import { SettingsView } from "./components/SettingsView";
+import { CommandList, commandMatches, Toolbar } from "./components/Toolbar";
 import { VoiceSettings } from "./components/VoiceSettings";
-import { bridge, inTauri, overlay } from "./lib/native";
-import { loadSettings, saveSettings } from "./lib/storage";
+import { bridge, inTauri, onDeepLink, overlay, secretFetch, shell } from "./lib/native";
+import {
+  loadLibrary,
+  loadPrefs,
+  loadSettings,
+  type Prefs,
+  saveLibrary,
+  savePrefs,
+  saveSettings,
+} from "./lib/storage";
 import { useAgent } from "./useAgent";
 import { useVoice } from "./useVoice";
 
-/** Placeholder slots; customisable toolbars arrive in Phase 4. */
-const STARTER_SLOTS = [
-  { id: "dedupe", label: "Remove duplicates", icon: CopyMinus },
-  { id: "freeze", label: "Freeze headers", icon: Snowflake },
-  { id: "table", label: "Convert to table", icon: Table2 },
-] as const;
-
-const WIDTH = 560;
+const WIDTH = 600;
 const PILL_HEIGHT = 60;
 const PANEL_HEIGHT = 560;
 
-type View = "run" | "history" | "settings" | null;
-type Status = { state: "ok" | "noWorkbook" | "noExcel" | "error"; text: string };
+type View = "run" | "history" | "settings" | "library" | "commands" | null;
+type Status = {
+  state: "ok" | "noWorkbook" | "noExcel" | "error";
+  text: string;
+  workbook?: string | null;
+};
 
 const STATUS_COLOR: Record<Status["state"], string> = {
   ok: "bg-accent",
   noWorkbook: "bg-warning",
   noExcel: "bg-muted/60",
   error: "bg-danger",
+};
+
+const VIEW_LABEL: Record<Exclude<View, null>, string> = {
+  run: "Plan and preview",
+  history: "History",
+  settings: "Settings",
+  library: "Toolbars and tools",
+  commands: "Commands",
 };
 
 function useExcelStatus(): Status {
@@ -64,7 +78,7 @@ function useExcelStatus(): Status {
           s.excel !== "running"
             ? { state: "noExcel", text: "Excel isn't running" }
             : s.workbook
-              ? { state: "ok", text: `Connected to ${s.workbook}` }
+              ? { state: "ok", text: `Connected to ${s.workbook}`, workbook: s.workbook }
               : { state: "noWorkbook", text: "Excel is open, but no workbook" },
         );
       } catch (e) {
@@ -95,9 +109,29 @@ export function Pill() {
       return next;
     });
   }, []);
-  const agent = useAgent(settings, updateSettings);
+  const [library, setLibrary] = useState<Library>(loadLibrary);
+  const updateLibrary = useCallback((update: (l: Library) => Library) => {
+    setLibrary((l) => {
+      const next = update(l);
+      saveLibrary(next);
+      return next;
+    });
+  }, []);
+  const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
+  const updatePrefs = useCallback((p: Prefs) => {
+    setPrefs(p);
+    savePrefs(p);
+  }, []);
+  const agent = useAgent(settings, updateSettings, { library, updateLibrary, prefs });
   const status = useExcelStatus();
-  const { phase, undo, reset } = agent;
+  const toolbar = toolbarFor(library, status.workbook);
+  const { phase, undo, reset, showInstall, showError } = agent;
+  const [cmdIndex, setCmdIndex] = useState(-1);
+  const slash = text.trimStart().startsWith("/") && !agent.busy;
+  const commands = useMemo(
+    () => (slash ? commandMatches(library, text) : []),
+    [slash, library, text],
+  );
   const prefetch = useRef<Promise<Snapshot> | null>(null);
   const voiceIn = useVoice({
     // Read the workbook while the user is still talking, so the transcript can be grounded at once.
@@ -129,6 +163,13 @@ export function Pill() {
     else setView((v) => (v === "run" ? null : v)); // run finished/undone: close the empty run panel
   }, [phase.kind]);
 
+  // "/" opens the command list; clearing it closes the list.
+  useEffect(() => {
+    setCmdIndex(-1);
+    if (slash) setView((v) => (v === "run" ? v : "commands"));
+    else setView((v) => (v === "commands" ? null : v));
+  }, [slash]);
+
   useEffect(() => {
     void overlay.setSize(WIDTH, panelOpen ? PANEL_HEIGHT : PILL_HEIGHT);
   }, [panelOpen]);
@@ -141,6 +182,29 @@ export function Pill() {
     return () => window.removeEventListener("focus", focusInput);
   }, []);
 
+  // autoexcel://install?… (website gallery): confirm in the panel before anything changes.
+  useEffect(() => {
+    const handle = async (link: string) => {
+      try {
+        const r = parseDeepLink(link);
+        if (!r) return;
+        if ("pack" in r) {
+          showInstall(r.pack, "an install link");
+          return;
+        }
+        const res = await secretFetch({ timeoutMs: 15_000 })(r.url, { method: "GET" });
+        if (!res.ok) throw new PackError(`Couldn't download the pack (HTTP ${res.status}).`);
+        showInstall(parsePack(await res.text()), new URL(r.url).host);
+      } catch (e) {
+        showError("pack", e instanceof Error ? e.message : String(e));
+      }
+    };
+    void shell.takeDeepLink().then((l) => {
+      if (l) void handle(l);
+    });
+    return onDeepLink((l) => void handle(l));
+  }, [showInstall, showError]);
+
   const closePanel = useCallback(() => {
     if (agent.busy) return;
     setView(null);
@@ -151,12 +215,13 @@ export function Pill() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (voiceIn.mic === "listening") voiceIn.cancel();
+      else if (view === "commands") setText("");
       else if (panelOpen && !agent.busy) closePanel();
       else void overlay.hide();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [panelOpen, agent.busy, closePanel, voiceIn]);
+  }, [panelOpen, view, agent.busy, closePanel, voiceIn]);
 
   // Ctrl+Alt+Z (global, registered in Rust): undo the last AI action.
   useEffect(() => {
@@ -173,12 +238,48 @@ export function Pill() {
     setTheme(next);
   };
 
+  const chooseCommand = (insert: string) => {
+    setText(insert);
+    setCmdIndex(-1);
+    inputRef.current?.focus();
+  };
+
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const picked = cmdIndex >= 0 ? commands[cmdIndex] : undefined;
+    if (slash && picked) {
+      chooseCommand(picked.insert);
+      return;
+    }
     if (!text.trim() || agent.busy) return;
     void agent.submit(text);
     setText("");
   };
+
+  const onInputKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (!slash || !commands.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const n = commands.length;
+      setCmdIndex((i) => (e.key === "ArrowDown" ? (i + 1) % n : (i - 1 + n) % n));
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      chooseCommand((commands[Math.max(0, cmdIndex)] ?? commands[0])?.insert ?? text);
+    }
+  };
+
+  const heading =
+    view === "library"
+      ? `Toolbars & tools · ${toolbar.name}`
+      : view === "commands"
+        ? "Commands · ↑↓ pick · Tab completes · Enter runs"
+        : view === "run"
+          ? phase.kind === "idle"
+            ? ""
+            : `“${"request" in phase && phase.request ? phase.request : ""}”`
+          : view
+            ? VIEW_LABEL[view]
+            : "";
 
   return (
     <div className="flex h-full w-full flex-col p-2">
@@ -221,23 +322,36 @@ export function Pill() {
               ref={inputRef}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder={agent.busy ? "Working…" : "Ask AutoExcel to change this workbook"}
+              onKeyDown={onInputKey}
+              placeholder={
+                agent.notice ?? (agent.busy ? "Working…" : "Ask AutoExcel, or type / for commands")
+              }
               aria-label="Request for AutoExcel"
+              aria-autocomplete="list"
               spellCheck={false}
               disabled={agent.busy}
-              className="h-8 min-w-0 flex-1 select-text rounded-control bg-transparent px-2 text-ui text-fg outline-none placeholder:text-muted"
+              className={cn(
+                "h-8 min-w-0 flex-1 select-text rounded-control bg-transparent px-2 text-ui text-fg outline-none",
+                agent.notice ? "placeholder:text-accent" : "placeholder:text-muted",
+              )}
             />
           )}
         </form>
 
         <div aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
-        <div role="toolbar" aria-label="Quick tools" className="flex items-center">
-          {STARTER_SLOTS.map(({ id, label, icon: Icon }) => (
-            <IconButton key={id} label={`${label} (coming soon)`} disabled>
-              <Icon className="size-4" aria-hidden />
-            </IconButton>
-          ))}
-        </div>
+        <Toolbar
+          lib={library}
+          toolbar={toolbar}
+          disabled={agent.busy}
+          onRun={(t) => void agent.runButton(t)}
+        />
+        <IconButton
+          label="Toolbars & tools"
+          active={view === "library"}
+          onClick={() => setView(view === "library" ? null : "library")}
+        >
+          <Blocks className="size-4" aria-hidden />
+        </IconButton>
         <div aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
 
         <span
@@ -267,21 +381,11 @@ export function Pill() {
 
       {panelOpen && (
         <section
-          aria-label={
-            view === "history" ? "History" : view === "settings" ? "Settings" : "Plan and preview"
-          }
+          aria-label={view ? VIEW_LABEL[view] : undefined}
           className="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel border border-border bg-surface shadow-elevated"
         >
           <header className="flex h-9 shrink-0 items-center justify-between border-b border-border px-3">
-            <h2 className="text-xs font-medium text-muted">
-              {view === "history"
-                ? "History"
-                : view === "settings"
-                  ? "Settings"
-                  : phase.kind === "idle"
-                    ? ""
-                    : `“${"request" in phase && phase.request ? phase.request : ""}”`}
-            </h2>
+            <h2 className="truncate text-xs font-medium text-muted">{heading}</h2>
             <div className="flex items-center">
               {view === "settings" && (
                 <IconButton
@@ -301,6 +405,24 @@ export function Pill() {
             </div>
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            {view === "commands" && (
+              <CommandList
+                items={commands}
+                active={cmdIndex}
+                onChoose={(c) => chooseCommand(c.insert)}
+              />
+            )}
+            {view === "library" && (
+              <LibraryView
+                lib={library}
+                onChange={updateLibrary}
+                workbook={status.workbook ?? null}
+                prefs={prefs}
+                onPrefs={updatePrefs}
+                onRun={(t) => void agent.runButton(t)}
+                onInstall={showInstall}
+              />
+            )}
             {view === "history" && (
               <HistoryView entries={agent.history} onUndo={(id) => void undo(id)} />
             )}
@@ -333,6 +455,18 @@ export function Pill() {
                 onUndo={(id) => void undo(id)}
                 onRepair={() => void agent.repair()}
                 onOpenSettings={() => setView("settings")}
+                actions={{
+                  onFix: (f) => void agent.runFix(f),
+                  onVars: (v) => void agent.submitVars(v),
+                  onWriteMacro: (t) => void agent.writeMacroFromText(t),
+                  onRunMacro: () => void agent.runMacro(),
+                  onPickMacro: agent.pickMacro,
+                  onSaveMacro: agent.saveMacro,
+                  onRunChain: () => void agent.runChain(),
+                  onInstall: agent.install,
+                  onSaveSuggestion: agent.saveSuggestion,
+                  onDismissSuggestion: agent.dismissSuggest,
+                }}
               />
             )}
           </div>

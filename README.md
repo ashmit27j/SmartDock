@@ -4,6 +4,10 @@ Free, private, voice-first AI overlay for Microsoft Excel on Windows. Full spec:
 
 ## Status
 
+**Phase 5 — Toolbars, recipes and the pain-point tool pack.** One-click buttons and one-word commands (`dedupe by email`, `sort by date desc`, `/top 10 amount`) run built-in tools with no model call. Toolbars are yours to arrange: several toolbars, picked automatically by workbook name, with five button types (built-in tool, AI prompt with `{variables}`, macro, key sequence, chain). Packs export to `.aetoolbar` files or `autoexcel://install` links. See [ADR 0008](docs/adr/0008-toolbars-recipes-tool-pack.md).
+
+The tool pack (§7.4): Trim & Clean, Text → Number, Normalise Dates, Fix Leading Zeros, Remove Duplicates, Unmerge & Fill, Split / Join, change case, Remove Blank Rows, Find & Replace (regex), Convert to Table, Freeze, Filters, Sort, Transpose, Append Sheets, Combine CSV files from a folder, Safe Import (CSV with long IDs and leading zeros, lossless), Compare Two Sheets, Explain Formula, Fix #Errors, Formula/Lookup builders, Convert to Values, Quick Summary, Pivot / Chart from a sentence, Top/Bottom N, Format as Report, number-format presets, data bars, dropdowns, banded rows, Health Check, Performance Doctor, External Links, Unhide All, Protect, Save Checkpoint, Export to CSV/PDF, Macro Writer and Run Macro (code is always shown before it runs).
+
 **Phase 3 — Models & settings.** Type or speak a request; AutoExcel reads the workbook's structure, composes a grounded task from your words, asks your model for a plan, previews every step (before/after grids for data changes), applies it to the live workbook, checks for new error cells, and keeps a one-click undo for the whole run. Speech is transcribed on your PC (Parakeet TDT 0.6B v3, about 670 MB, one-time download).
 
 Models: Ollama, LM Studio and llama.cpp (found automatically on their default ports) or any local OpenAI-compatible server; free cloud tiers (Google Gemini, Groq, OpenRouter, Cerebras, Mistral); and your own keys for OpenAI, Anthropic, DeepSeek, xAI, Azure OpenAI or any OpenAI-compatible endpoint. Pick a planner and an optional fast model, set a fallback chain that is tried on rate limits and outages, and watch tokens and estimated cost against an optional monthly budget. Each model uses native tool calling; models that can't do it reliably are switched to JSON-in-prompt automatically. See [ADR 0007](docs/adr/0007-provider-registry-and-routing.md).
@@ -17,9 +21,11 @@ apps/desktop      Tauri v2 app (React UI in src/, Rust in src-tauri/: bridge cli
 apps/website      Next.js marketing/docs site
 packages/ui       Design tokens (tokens.css), Tailwind v4 preset (theme.css), shared components
 packages/agent    Op catalogue, plan parsing, prompts, plan → preview → apply → verify loop, provider
-                  registry, router, fallback chain, usage meter; eval/ holds the 20-task model eval
-bridge/           ExcelBridge (.NET 10): live Excel over COM, ~25 ops, undo journal; live smoke tests
-evals/            End-to-end acceptance driver + scripted mock model server
+                  registry, router, fallback chain, usage meter, macro writer; eval/ holds the 20-task model eval
+packages/commands Tool Library (built-in tools → deterministic plans) and the one-word command parser
+packages/recipes  Recipe/toolbar/pack schema, invocation, chains, packs, deep links, starter packs
+bridge/           ExcelBridge (.NET 10): live Excel over COM, ~50 ops, undo journal; live smoke tests
+evals/            End-to-end acceptance driver, Phase 5 tool-pack test, scripted mock model server
 docs/             Plan + ADRs
 ```
 
@@ -47,6 +53,7 @@ node bridge/tests/live-smoke.mjs Scratch.xlsx          # bridge ops + undo again
 node evals/mock-llm.mjs                                # scripted model on :18080, then start the app with
                                                        # $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9333"
 node evals/e2e-acceptance.mjs Scratch.xlsx             # Phase 1 acceptance through the real UI
+node evals/tool-pack.mjs Scratch.xlsx                  # Phase 5: every tool + undo, lossless CSV import
 ```
 
 Model eval (Phase 3 acceptance: ≥ 85% with a strong BYOK model, ≥ 65% with an 8B-class local model). With no settings it plans with golden answers, which checks the harness only:
@@ -72,6 +79,10 @@ node --experimental-strip-types evals/voice-acceptance.mjs                      
 - The pill docks to Excel's top-right and hides when another app is in front. Drag it anywhere; it remembers the spot relative to Excel.
 - `Ctrl+Shift+Space` focuses/hides it (also: tray icon). `Esc` closes the panel, then hides the pill.
 - Hold `Ctrl+Alt+Space` anywhere (or hold the mic button) and speak, then let go. A quick tap on the mic starts recording and a second tap stops it; `Esc` cancels. A level meter shows while it listens.
+- Click a toolbar button, or type a command (`trim`, `dedupe by email`, `format currency amount`, `/` lists them all). Safe tools apply at once; anything that changes data shows a preview first.
+- The blocks icon opens **Toolbars & tools**: arrange buttons (drag or arrows), make more toolbars and give each workbook-name patterns (`*budget*`), browse the Tool Library, write recipes (AI prompt, built-in command, macro, key sequence, chain) with typed and spoken names, and import/export packs or install a starter pack.
+- Run the same AI request three times and AutoExcel offers to save it as a button.
+- Macros: **Run Macro** lists the macros in open workbooks and Personal.xlsb; **Macro Writer** writes one from a description. You always see the code (with warnings for risky calls) before it runs, and a safety copy of the workbook is saved first. Listing or inserting code needs Excel's "Trust access to the VBA project object model" setting.
 - Type a request → review the plan → **Apply**. **Undo** (or `Ctrl+Alt+Z` anywhere) reverts the last AI action; History lists every run.
 - Settings (sliders icon) → **Models**: choose the planner, an optional fast model and a fallback chain. Open a provider to save its API key (stored in Windows Credential Manager), test the connection and see its models with tool, vision, context-size and price badges. You can also pick a tool-calling mode, set a monthly budget and see today's and this month's usage. → **Voice**: download or delete the speech model, pick a microphone. The sun/moon icon switches theme.
 - If Excel is mid-edit you'll be asked to press Esc in Excel first.

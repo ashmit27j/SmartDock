@@ -4,6 +4,7 @@ import {
   pruneLedger,
   type UsageEntry,
 } from "@autoexcel/agent";
+import { type Library, migrateLibrary } from "@autoexcel/recipes";
 
 // Non-secret preferences only. API keys live in Windows Credential Manager (see native.ts).
 
@@ -65,6 +66,8 @@ export interface HistoryEntry {
   hops?: string[];
   /** Set when the request was spoken. */
   source?: "voice";
+  /** Set when a toolbar button, command or recipe ran it (no model call for built-in tools). */
+  via?: string;
 }
 
 export function loadHistory(): HistoryEntry[] {
@@ -84,4 +87,30 @@ export function loadMicDevice(): string | null {
 
 export function saveMicDevice(id: string | null): void {
   write(MIC_KEY, id);
+}
+
+const LIBRARY_KEY = "ae-library";
+
+/** Toolbars and recipes (§7.2); a damaged or missing value falls back to the General toolbar. */
+export function loadLibrary(): Library {
+  return migrateLibrary(read<unknown>(LIBRARY_KEY, null));
+}
+
+export function saveLibrary(lib: Library): void {
+  write(LIBRARY_KEY, lib);
+}
+
+const PREFS_KEY = "ae-prefs";
+
+export interface Prefs {
+  /** Apply built-in tool plans without a preview when every step is "safe". */
+  autoApplySafe: boolean;
+}
+
+export function loadPrefs(): Prefs {
+  return { autoApplySafe: true, ...read<Partial<Prefs>>(PREFS_KEY, {}) };
+}
+
+export function savePrefs(p: Prefs): void {
+  write(PREFS_KEY, p);
 }

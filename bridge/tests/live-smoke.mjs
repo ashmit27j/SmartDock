@@ -19,7 +19,7 @@ const pipe = `autoexcel-smoke-${process.pid}`;
 const bridge = spawn(exe, ["--pipe", pipe, "--parent-pid", String(process.pid)], {
   stdio: ["ignore", "ignore", "inherit"],
 });
-await new Promise((r) => setTimeout(r, 1200));
+await new Promise((r) => setTimeout(r, 3000));
 
 const sock = net.connect(`\\\\.\\pipe\\${pipe}`);
 await new Promise((r, j) => {

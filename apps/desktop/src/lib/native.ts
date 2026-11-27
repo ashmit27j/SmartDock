@@ -154,3 +154,35 @@ export function onNative<K extends keyof VoiceEvents>(
     void off.then((f) => f());
   };
 }
+
+// ---------- Phase 4: key sequences, deep links, exports ----------
+
+export interface KeyChordPayload {
+  ctrl: boolean;
+  shift: boolean;
+  alt: boolean;
+  win: boolean;
+  key: string | null;
+}
+
+export const shell = {
+  /** Bring Excel forward and replay a validated key sequence. */
+  sendKeys: (chords: KeyChordPayload[]) =>
+    inTauri
+      ? invoke<void>("send_keys", { chords })
+      : Promise.reject(new Error("Key sequences need the desktop app.")),
+  /** A deep link that arrived before the UI was listening (first launch from a link). */
+  takeDeepLink: () => (inTauri ? invoke<string | null>("deep_link_take") : Promise.resolve(null)),
+  /** Save text to Documents\AutoExcel\Exports; returns the full path. */
+  saveExport: (name: string, contents: string) => invoke<string>("save_export", { name, contents }),
+  reveal: (path: string) => (inTauri ? invoke<void>("reveal_path", { path }) : noop()),
+};
+
+/** `autoexcel://…` clicked while the app is running. */
+export function onDeepLink(handler: (link: string) => void): () => void {
+  if (!inTauri) return () => {};
+  const off = listen<string>("deep-link", (e) => handler(e.payload));
+  return () => {
+    void off.then((f) => f());
+  };
+}

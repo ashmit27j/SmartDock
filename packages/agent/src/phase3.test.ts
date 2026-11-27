@@ -418,3 +418,12 @@ describe("adapters over HTTP", () => {
     expect(r.hops?.[0]?.reason).toMatch(/429/);
   });
 });
+
+describe("router (Phase 5 groups)", () => {
+  it("keeps date display in format and date repair in data", () => {
+    expect(routeByKeywords("InvoiceDate shows numbers, make it show as dates")).toContain("format");
+    expect(routeByKeywords("fix dates in column D")).toContain("data");
+    expect(routeByKeywords("make a pivot of sales by region")).toEqual(["analysis"]);
+    expect(routeByKeywords("run a health check")).toEqual(["workbook"]);
+  });
+});

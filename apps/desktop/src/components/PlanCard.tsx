@@ -1,7 +1,10 @@
 import type { PlanStep, Risk, StepPreview, StepResult } from "@autoexcel/agent";
 import { cn } from "@autoexcel/ui";
-import { AlertTriangle, Check, LoaderCircle, X } from "lucide-react";
+import { AlertTriangle, Check, FolderOpen, LoaderCircle, X } from "lucide-react";
+import { shell } from "../lib/native";
+import type { Fix } from "../useAgent";
 import { type DiffData, DiffGrid } from "./DiffGrid";
+import { extras, ReportTable } from "./ReportTable";
 
 const RISK: Record<Risk, { label: string; className: string }> = {
   safe: { label: "Safe", className: "bg-accent-subtle text-accent" },
@@ -26,16 +29,21 @@ export function PlanCard({
   preview,
   result,
   status,
+  onFix,
 }: {
   index: number;
   step: PlanStep;
   preview?: StepPreview;
   result?: StepResult;
   status?: Status;
+  onFix?: (fix: Fix) => void;
 }) {
   const p = preview?.preview as (DiffData & { note?: string }) | undefined;
   const hasGrid = !!p?.after || (!!p?.before && step.risk !== "safe");
   const error = result?.error ?? preview?.error;
+  const done = extras(result?.result);
+  const before = extras(preview?.preview);
+  const report = done.report ?? (result ? undefined : before.report);
   return (
     <li className="rounded-card border border-border bg-surface-2 p-3 shadow-elevated">
       <div className="flex items-start gap-2">
@@ -66,7 +74,17 @@ export function PlanCard({
               {error.message}
             </p>
           )}
-          {hasGrid && p && <DiffGrid data={p} />}
+          {hasGrid && p && !done.report && <DiffGrid data={p} />}
+          {report && <ReportTable report={report} fixes={done.fixes} onFix={onFix} />}
+          {done.path && (
+            <button
+              type="button"
+              onClick={() => void shell.reveal(done.path as string)}
+              className="mt-1 inline-flex items-center gap-1 text-xs text-accent hover:underline"
+            >
+              <FolderOpen className="size-3.5" aria-hidden /> Show {done.path.split(/[\\/]/).pop()}
+            </button>
+          )}
         </div>
       </div>
     </li>

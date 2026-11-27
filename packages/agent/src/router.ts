@@ -7,7 +7,7 @@ import type { TaskSpec } from "./composer";
 import type { Llm } from "./llm";
 import { OPS, type OpSpec } from "./ops";
 
-export type ToolGroup = "format" | "write" | "structure" | "data";
+export type ToolGroup = "format" | "write" | "structure" | "data" | "analysis" | "workbook";
 
 export const GROUPS: Record<ToolGroup, { label: string; ops: readonly string[] }> = {
   format: {
@@ -20,11 +20,19 @@ export const GROUPS: Record<ToolGroup, { label: string; ops: readonly string[] }
       "format.alignment",
       "format.autofit",
       "format.conditional",
+      "format.dataBars",
+      "format.validation",
     ],
   },
   write: {
     label: "writing values and formulas, totals, calculated columns",
-    ops: ["write.values", "write.formula", "write.fillDown", "structure.insertColumns"],
+    ops: [
+      "write.values",
+      "write.formula",
+      "write.fillDown",
+      "structure.insertColumns",
+      "formula.toValues",
+    ],
   },
   structure: {
     label: "inserting/deleting rows and columns, sheets, freezing panes, tables",
@@ -36,22 +44,69 @@ export const GROUPS: Record<ToolGroup, { label: string; ops: readonly string[] }
       "structure.renameSheet",
       "view.freezePanes",
       "table.create",
+      "structure.transpose",
+      "structure.appendSheets",
     ],
   },
   data: {
-    label: "sorting, filtering, removing duplicates, cleaning text",
-    ops: ["data.sort", "data.autoFilter", "clean.trim", "clean.dedupe", "table.create"],
+    label:
+      "sorting, filtering, removing duplicates, cleaning text, numbers stored as text, dates, leading zeros, splitting/joining columns, case, blank rows, find & replace, merged cells",
+    ops: [
+      "data.sort",
+      "data.autoFilter",
+      "clean.trim",
+      "clean.dedupe",
+      "table.create",
+      "clean.textToNumber",
+      "clean.normaliseDates",
+      "clean.fixLeadingZeros",
+      "clean.unmergeFill",
+      "clean.split",
+      "clean.join",
+      "clean.case",
+      "clean.removeBlankRows",
+      "clean.findReplace",
+    ],
+  },
+  analysis: {
+    label: "summaries and statistics, pivot tables, charts, comparing sheets, top/bottom N",
+    ops: [
+      "analysis.summary",
+      "analysis.compare",
+      "analysis.pivot",
+      "analysis.chart",
+      "format.conditional",
+      "format.dataBars",
+    ],
+  },
+  workbook: {
+    label:
+      "health check, performance, external links, hidden sheets/rows, protection, CSV import, combining files, exporting to CSV/PDF",
+    ops: [
+      "audit.health",
+      "workbook.unhide",
+      "workbook.protectSheet",
+      "data.importCsv",
+      "data.combineCsv",
+      "structure.appendSheets",
+      "export.csv",
+      "export.pdf",
+    ],
   },
 };
 
 const KEYWORDS: Record<ToolGroup, RegExp> = {
   format:
-    /\b(bold|italic|underline|font|colou?r|fill|highlight|shade|format(ted|ting)?|currency|dollars?|euros?|percent(age)?|decimals?|thousands? separator|align|cent(er|re)|wrap|autofit|widths?|conditional|red|green|yellow|blue|orange|grey|gray|bigger|larger|smaller|size)\b/i,
+    /\b(bold|italic|underline|font|colou?r|fill|highlight|shade|format(ted|ting)?|currency|dollars?|euros?|percent(age)?|decimals?|thousands? separator|align|cent(er|re)|wrap|autofit|widths?|conditional|red|green|yellow|blue|orange|grey|gray|bigger|larger|smaller|size|show (as|in)|dates?)\b/i,
   write:
     /\b(formulas?|sum|totals?|average|count(if)?|calculate|compute|fill ?down|write|enter|put|xlookup|vlookup|concat(enate)?|multiply|divide|subtract|add up|values?|label|header text|set .* to)\b/i,
   structure:
     /\b(insert|add (a |an )?(new )?(column|row|sheet|tab)|delete|remove (the )?(empty |blank )?rows?|rename|sheets?|tabs?|freeze|unfreeze|pane|tables?|new column)\b/i,
-  data: /\b(sort|order by|ascending|descending|a-z|z-a|filters?|dedupe|de-dup|duplicates?|unique|trim|clean|spaces|whitespace|tidy)\b/i,
+  data: /\b(sort|order by|ascending|descending|a-z|z-a|filters?|dedupe|de-dup|duplicates?|unique|trim|clean|spaces|whitespace|tidy|stored as text|text to numbers?|convert to numbers?|(text|fix|normali[sz]e|convert|clean)( the)? dates|dates? (stored )?as text|leading zeros?|zip codes?|unmerge|merged|split|separate|join|combine columns|upper ?case|lower ?case|proper case|title case|capitali[sz]e|blank rows|empty rows|replace)\b/i,
+  analysis:
+    /\b(summar(y|ise|ize)|stats|statistics|pivot|chart|graph|plot|compare|differences?|diff|data bars?|top \d+|bottom \d+|top ten|biggest|largest|smallest)\b/i,
+  workbook:
+    /\b(health|check (the|my) (workbook|file)|performance|slow|external links?|unhide|hidden|protect|unprotect|import|csv|combine (files|csvs?)|folder|append sheets|stack sheets|export|pdf)\b/i,
 };
 
 export interface Route {

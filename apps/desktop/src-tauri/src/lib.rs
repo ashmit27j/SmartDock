@@ -3,8 +3,10 @@
 //! model HTTP (with keys from Windows Credential Manager) and Excel window tracking.
 
 mod bridge;
+mod keys;
 mod llm;
 mod secrets;
+mod shell;
 mod tracker;
 pub mod voice;
 
@@ -150,8 +152,12 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 pub fn run() {
     tauri::Builder::default()
         // Second launch just brings the existing overlay forward.
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            show_pill(app)
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            show_pill(app);
+            // `autoexcel://install?...` clicked while we're running: hand it to the UI.
+            if let Some(link) = shell::find_link(argv) {
+                shell::deliver(app, link);
+            }
         }))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -201,6 +207,10 @@ pub fn run() {
             voice::voice_start,
             voice::voice_stop,
             voice::voice_cancel,
+            keys::send_keys,
+            shell::deep_link_take,
+            shell::save_export,
+            shell::reveal_path,
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::Moved(pos) = event {
@@ -230,6 +240,10 @@ pub fn run() {
                 }
             }
             build_tray(handle)?;
+            shell::register_scheme();
+            if let Some(link) = shell::find_link(std::env::args().skip(1)) {
+                shell::deliver(handle, link);
+            }
             if let Some(w) = pill(handle) {
                 place_pill(&w)?;
                 let _ = w.show();

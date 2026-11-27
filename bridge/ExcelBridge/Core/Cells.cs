@@ -48,6 +48,9 @@ public static class Cells
         return new[,] { { v } };
     }
 
+    /// <summary>Range.Value2 as a 0-based 2-D array (static typing: Value2 itself is dynamic).</summary>
+    public static object?[,] Values(Excel.Range r) => To2D((object?)r.Value2);
+
     /// <summary>0-based 2-D array → 1-based object[,] for COM setters.</summary>
     public static object?[,] ToComArray(object?[,] a)
     {

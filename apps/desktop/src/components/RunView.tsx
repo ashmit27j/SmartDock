@@ -2,7 +2,17 @@ import type { TaskSpec } from "@autoexcel/agent";
 import { planRisk } from "@autoexcel/agent";
 import { Button } from "@autoexcel/ui";
 import { AlertTriangle, CheckCircle2, HelpCircle, LoaderCircle, Undo2, Wrench } from "lucide-react";
-import type { Phase } from "../useAgent";
+import type { Fix, MacroInfo, Phase } from "../useAgent";
+import {
+  AnswerCard,
+  ChainCard,
+  InstallCard,
+  MacroAskCard,
+  MacroCard,
+  MacroPickCard,
+  SuggestBanner,
+  VarsCard,
+} from "./Cards";
 import { ConfirmCard } from "./ConfirmCard";
 import { PlanCard, RiskBadge } from "./PlanCard";
 
@@ -14,6 +24,20 @@ const FRIENDLY: Record<string, string> = {
   no_speech: "Didn't catch that. Hold the mic (or Ctrl+Alt+Space) while you speak.",
 };
 
+/** Callbacks for the Phase 4/5 cards (toolbar buttons, recipes, macros, packs). */
+export interface RunActions {
+  onFix: (fix: Fix) => void;
+  onVars: (values: Record<string, string>) => void;
+  onWriteMacro: (text: string) => void;
+  onRunMacro: () => void;
+  onPickMacro: (m: MacroInfo) => void;
+  onSaveMacro: (name: string) => void;
+  onRunChain: () => void;
+  onInstall: () => void;
+  onSaveSuggestion: (request: string) => void;
+  onDismissSuggestion: (request: string) => void;
+}
+
 export function RunView({
   phase,
   onApply,
@@ -22,6 +46,7 @@ export function RunView({
   onUndo,
   onRepair,
   onOpenSettings,
+  actions,
 }: {
   phase: Exclude<Phase, { kind: "idle" }>;
   onApply: () => void;
@@ -30,8 +55,62 @@ export function RunView({
   onUndo: (runId: string) => void;
   onRepair: () => void;
   onOpenSettings: () => void;
+  actions: RunActions;
 }) {
   switch (phase.kind) {
+    case "answer":
+      return (
+        <AnswerCard title={phase.title} text={phase.text} path={phase.path} onClose={onCancel} />
+      );
+    case "macroAsk":
+      return <MacroAskCard onWrite={actions.onWriteMacro} onCancel={onCancel} />;
+    case "macroPick":
+      return (
+        <MacroPickCard macros={phase.macros} onPick={actions.onPickMacro} onCancel={onCancel} />
+      );
+    case "macro":
+      return (
+        <MacroCard
+          key={phase.source.kind === "code" ? phase.source.code : phase.source.macro}
+          source={phase.source}
+          warnings={phase.warnings}
+          saved={!!phase.recipeId}
+          onRun={actions.onRunMacro}
+          onSave={actions.onSaveMacro}
+          onCancel={onCancel}
+        />
+      );
+    case "vars":
+      return (
+        <VarsCard
+          recipe={phase.recipe}
+          values={phase.values}
+          onSubmit={actions.onVars}
+          onCancel={onCancel}
+        />
+      );
+    case "chain":
+      return (
+        <ChainCard
+          name={phase.recipe.name}
+          stage={phase.stage}
+          status={phase.status}
+          macros={phase.macros}
+          runId={phase.runId}
+          onRun={actions.onRunChain}
+          onUndo={onUndo}
+          onCancel={onCancel}
+        />
+      );
+    case "install":
+      return (
+        <InstallCard
+          pack={phase.pack}
+          from={phase.from}
+          onInstall={actions.onInstall}
+          onCancel={onCancel}
+        />
+      );
     case "thinking":
       return (
         <div role="status" className="flex items-center gap-2 py-6 text-ui text-muted">
@@ -39,7 +118,13 @@ export function RunView({
             className="size-4 animate-spin text-accent motion-reduce:animate-none"
             aria-hidden
           />
-          {phase.stage === "reading" ? "Reading the workbook…" : "Planning the changes…"}
+          {phase.stage === "reading"
+            ? "Reading the workbook…"
+            : phase.stage === "writing"
+              ? "Writing…"
+              : phase.stage === "running"
+                ? "Running the macro…"
+                : "Planning the changes…"}
         </div>
       );
 
@@ -106,7 +191,13 @@ export function RunView({
           </div>
           <ol className="space-y-2">
             {phase.plan.steps.map((step, i) => (
-              <PlanCard key={`${i}-${step.op}`} index={i} step={step} preview={phase.previews[i]} />
+              <PlanCard
+                key={`${i}-${step.op}`}
+                index={i}
+                step={step}
+                preview={phase.previews[i]}
+                onFix={actions.onFix}
+              />
             ))}
           </ol>
           <div className="sticky bottom-0 mt-3 flex items-center gap-2 bg-surface pt-2">
@@ -168,10 +259,18 @@ export function RunView({
                   step={step}
                   result={r}
                   status={r ? (r.ok ? "ok" : "failed") : "pending"}
+                  onFix={actions.onFix}
                 />
               );
             })}
           </ol>
+          {phase.suggest && (
+            <SuggestBanner
+              request={phase.suggest}
+              onSave={() => actions.onSaveSuggestion(phase.suggest as string)}
+              onDismiss={() => actions.onDismissSuggestion(phase.suggest as string)}
+            />
+          )}
           {phase.errors.length > 0 && (
             <div className="mt-2 rounded-card border border-warning/40 p-2 text-xs text-warning">
               {phase.errors.length} cell(s) now show errors:{" "}

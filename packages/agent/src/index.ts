@@ -30,13 +30,17 @@ export {
   type Ambiguity,
   buildVocabulary,
   cleanUtterance,
+  colToNum,
   composeTask,
   formatTaskSpec,
   needsConfirm,
+  numToCol,
   type Reference,
   resolveAmbiguity,
+  sheetRef,
   type TaskSpec,
   type TaskTarget,
+  termWords,
 } from "./composer";
 export {
   classifyError,
@@ -47,6 +51,15 @@ export {
   type ToolReply,
   type ToolSpec,
 } from "./llm";
+export {
+  explainFormula,
+  extractVba,
+  type FormulaCell,
+  lintVba,
+  type MacroDraft,
+  MacroError,
+  writeMacro,
+} from "./macro";
 export {
   KNOWN_PRICES,
   listModels,
