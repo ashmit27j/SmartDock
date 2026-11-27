@@ -1,4 +1,4 @@
-import { BUILTIN_TOOLS } from "@autoexcel/commands";
+import { BUILTIN_TOOLS } from "@smartdock/commands";
 import {
   addButton,
   buttonLabel,
@@ -12,8 +12,8 @@ import {
   templateVars,
   uniqueId,
   upsertRecipe,
-} from "@autoexcel/recipes";
-import { Button, cn, IconButton } from "@autoexcel/ui";
+} from "@smartdock/recipes";
+import { Button, cn, IconButton } from "@smartdock/ui";
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { iconFor, PICKER_ICONS } from "../lib/icons";

@@ -1,6 +1,6 @@
-import type { Pack, Recipe } from "@autoexcel/recipes";
-import { recipeVars } from "@autoexcel/recipes";
-import { Button, cn } from "@autoexcel/ui";
+import type { Pack, Recipe } from "@smartdock/recipes";
+import { recipeVars } from "@smartdock/recipes";
+import { Button, cn } from "@smartdock/ui";
 import {
   AlertTriangle,
   Check,
@@ -112,7 +112,7 @@ export function MacroCard({
         </div>
       )}
       <p className="text-[11px] text-muted">
-        Excel can't undo macros. AutoExcel saves a safety copy of the workbook before it runs.
+        Excel can't undo macros. Smart Dock saves a safety copy of the workbook before it runs.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={onRun} disabled={!ack}>

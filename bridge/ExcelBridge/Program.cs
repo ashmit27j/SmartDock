@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using System.IO.Pipes;
-using AutoExcel.Bridge.Core;
+using SmartDock.Bridge.Core;
 
-namespace AutoExcel.Bridge;
+namespace SmartDock.Bridge;
 
 /// <summary>
-/// ExcelBridge — drives the user's live Excel over COM for AutoExcel.
+/// ExcelBridge — drives the user's live Excel over COM for Smart Dock.
 ///   ExcelBridge.exe                         JSON-RPC over stdin/stdout (used by the desktop app)
-///   ExcelBridge.exe --pipe autoexcel-bridge JSON-RPC over \\.\pipe\NAME (tools, tests)
+///   ExcelBridge.exe --pipe smartdock-bridge JSON-RPC over \\.\pipe\NAME (tools, tests)
 ///   --parent-pid N                          exit when process N exits (no orphan bridges)
 /// Logs go to stderr; stdout carries protocol only.
 /// </summary>

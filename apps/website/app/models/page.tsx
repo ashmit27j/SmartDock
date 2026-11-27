@@ -1,4 +1,4 @@
-import { PROVIDER_DEFS, SECTION_LABEL } from "@autoexcel/agent";
+import { PROVIDER_DEFS, SECTION_LABEL } from "@smartdock/agent";
 import type { Metadata } from "next";
 import { ModelPicker } from "@/components/ModelPicker";
 import { PageHead, Section } from "@/components/Page";
@@ -6,7 +6,7 @@ import { PageHead, Section } from "@/components/Page";
 export const metadata: Metadata = {
   title: "Models",
   description:
-    "Run AutoExcel with a model on your PC (Ollama, LM Studio, llama.cpp), a free cloud tier, or your own API key.",
+    "Run Smart Dock with a model on your PC (Ollama, LM Studio, llama.cpp), a free cloud tier, or your own API key.",
 };
 
 const host = (url: string) => new URL(url).host;
@@ -20,13 +20,13 @@ export default function Models() {
       <PageHead
         eyebrow="Models"
         title="You choose the brain."
-        lead="AutoExcel works with a model on your own PC, a free cloud tier or a key you already pay for. Switch any time, without a restart, and set a fallback chain for rate limits."
+        lead="Smart Dock works with a model on your own PC, a free cloud tier or a key you already pay for. Switch any time, without a restart, and set a fallback chain for rate limits."
       />
 
       <Section
         id="local"
         title={SECTION_LABEL.local}
-        lead="Free, private and offline. AutoExcel finds these servers on their default ports automatically."
+        lead="Free, private and offline. Smart Dock finds these servers on their default ports automatically."
       >
         <ModelPicker />
         <div className="prose-ae mt-8">
@@ -40,13 +40,13 @@ export default function Models() {
               above).
             </li>
             <li>
-              In AutoExcel, open Settings → Models. Ollama shows as running; pick the model as the
+              In Smart Dock, open Settings → Models. Ollama shows as running; pick the model as the
               planner.
             </li>
           </ol>
           <h3>LM Studio</h3>
           <p>
-            Download a model, then start the server from the Developer tab (port 1234). AutoExcel
+            Download a model, then start the server from the Developer tab (port 1234). Smart Dock
             lists the loaded models.
           </p>
           <h3>llama.cpp and other servers</h3>
@@ -55,7 +55,7 @@ export default function Models() {
             OpenAI-compatible URL on your machine.
           </p>
           <p>
-            Small models do best with the built-in tools doing the heavy lifting: AutoExcel routes
+            Small models do best with the built-in tools doing the heavy lifting: Smart Dock routes
             each request to a narrow set of operations and falls back to JSON-in-prompt planning for
             models whose tool calling is unreliable.
           </p>
@@ -73,7 +73,7 @@ export default function Models() {
       <Section
         id="free"
         title={SECTION_LABEL.free}
-        lead="Get a key in a couple of minutes. Free tiers have rate limits and some may use your prompts for training — AutoExcel warns you in the provider list."
+        lead="Get a key in a couple of minutes. Free tiers have rate limits and some may use your prompts for training — Smart Dock warns you in the provider list."
       >
         <div className="overflow-x-auto rounded-card border border-border">
           <table className="w-full min-w-[520px] text-left text-sm">

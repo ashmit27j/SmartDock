@@ -1,0 +1,11 @@
+name: Idea
+description: A tool, command or workflow you'd like Smart Dock to handle.
+labels: [enhancement, beta]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What do you do by hand today?
+      description: Describe the Excel chore and how often you do it. Finance and modelling workflows especially welcome.
+    validations:
+      required: true

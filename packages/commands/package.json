@@ -1,5 +1,5 @@
 {
-  "name": "@autoexcel/commands",
+  "name": "@smartdock/commands",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@autoexcel/agent": "workspace:*"
+    "@smartdock/agent": "workspace:*"
   },
   "devDependencies": {
     "vitest": "^5.1.1"

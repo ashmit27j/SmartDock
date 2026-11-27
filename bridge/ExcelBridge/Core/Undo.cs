@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Excel = Microsoft.Office.Interop.Excel;
 
-namespace AutoExcel.Bridge.Core;
+namespace SmartDock.Bridge.Core;
 
 /// <summary>Applies inverse entries recorded by operations.</summary>
 public static class Undo
@@ -141,6 +141,11 @@ public static class Undo
                     Named(s.ReqStr("name")).Visible = (Excel.XlSheetVisibility)(s.Int("visible") ?? 0);
                 break;
             }
+            case "deleteNames":
+                foreach (var n in e.Arr("names")!)
+                    try { wb.Names.Item(n!.GetValue<string>()).Delete(); }
+                    catch (System.Runtime.InteropServices.COMException) { /* already gone */ }
+                break;
             default:
                 throw new BridgeException("bad_journal", $"Unknown undo step '{e.Str("kind")}'.");
         }

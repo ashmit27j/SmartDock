@@ -1,5 +1,5 @@
 {
-  "format": "autoexcel-toolbar",
+  "format": "smartdock-toolbar",
   "version": 1,
   "name": "Contact list clean-up",
   "description": "For CRM exports and sign-up sheets: names, emails, phone numbers, duplicates.",

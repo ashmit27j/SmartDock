@@ -4,7 +4,7 @@
 - Date: 2026-11-21
 
 ## Context
-AutoExcel is an always-on-top overlay next to Excel. It needs transparent, undecorated windows, global hotkeys, a tray icon, low memory use, and fast native audio capture plus speech-to-text (Phase 2).
+Smart Dock is an always-on-top overlay next to Excel. It needs transparent, undecorated windows, global hotkeys, a tray icon, low memory use, and fast native audio capture plus speech-to-text (Phase 2).
 
 ## Decision
 Use **Tauri v2** (Rust core + React/TypeScript/Tailwind webview on the system WebView2) rather than Electron.

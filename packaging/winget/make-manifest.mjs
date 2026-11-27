@@ -10,8 +10,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const ID = process.env.WINGET_ID ?? "AutoExcel.AutoExcel";
-const PUBLISHER = "AutoExcel";
+const ID = process.env.WINGET_ID ?? "SmartDock.Smart Dock";
+const PUBLISHER = "Smart Dock";
 const SCHEMA = "1.10.0";
 
 const [version, url, installer, outArg] = process.argv.slice(2);
@@ -48,7 +48,7 @@ InstallModes:
   - silent
 UpgradeBehavior: install
 Protocols:
-  - autoexcel
+  - smartdock
 Dependencies:
   PackageDependencies:
     - PackageIdentifier: Microsoft.EdgeWebView2Runtime
@@ -67,10 +67,10 @@ writeFileSync(
 PackageVersion: ${version}
 PackageLocale: en-US
 Publisher: ${PUBLISHER}
-PackageName: AutoExcel
+PackageName: Smart Dock
 License: MIT
 ShortDescription: Free, private, voice-first AI overlay for Microsoft Excel.
-Description: Type or speak what you want done in Excel. AutoExcel previews the plan, applies it to your live workbook and keeps a one-click undo. Works with local models (Ollama, LM Studio), free cloud tiers or your own API keys.
+Description: Type or speak what you want done in Excel. Smart Dock previews the plan, applies it to your live workbook and keeps a one-click undo. Works with local models (Ollama, LM Studio), free cloud tiers or your own API keys.
 Tags:
   - excel
   - spreadsheet

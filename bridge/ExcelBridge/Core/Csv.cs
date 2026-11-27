@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace AutoExcel.Bridge.Core;
+namespace SmartDock.Bridge.Core;
 
 /// <summary>
 /// Lossless CSV reading for Safe Import (§3: "CSV ate your zeros"). Columns are typed by looking

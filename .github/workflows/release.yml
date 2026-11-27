@@ -5,10 +5,12 @@ name: Release
 # Release, plus winget manifests as a build artifact.
 #
 # Secrets / variables (all optional; without them the build is unsigned and has no updater):
-#   secrets.AUTOEXCEL_SIGN_PFX, secrets.AUTOEXCEL_SIGN_PFX_PASSWORD   Authenticode certificate
+#   secrets.SMARTDOCK_SIGN_PFX, secrets.SMARTDOCK_SIGN_PFX_PASSWORD   Authenticode certificate
 #   secrets.TAURI_SIGNING_PRIVATE_KEY, secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-#   vars.AUTOEXCEL_UPDATER_PUBKEY    public half of the Tauri updater key (`tauri signer generate`)
-#   vars.AUTOEXCEL_CRASH_URL         HTTPS endpoint for opt-in crash reports
+#   vars.SMARTDOCK_UPDATER_PUBKEY    public half of the Tauri updater key (`tauri signer generate`)
+#   vars.SMARTDOCK_CRASH_URL         HTTPS endpoint for opt-in crash reports
+#   vars.SMARTDOCK_GOOGLE_CLIENT_ID  Google OAuth client (Desktop app) for Google Sheets; see docs/google-sheets.md
+#   secrets.SMARTDOCK_GOOGLE_CLIENT_SECRET  its client secret (not confidential for installed apps)
 
 on:
   push:
@@ -21,12 +23,14 @@ jobs:
   windows:
     runs-on: windows-latest
     env:
-      AUTOEXCEL_SIGN_PFX: ${{ secrets.AUTOEXCEL_SIGN_PFX }}
-      AUTOEXCEL_SIGN_PFX_PASSWORD: ${{ secrets.AUTOEXCEL_SIGN_PFX_PASSWORD }}
+      SMARTDOCK_SIGN_PFX: ${{ secrets.SMARTDOCK_SIGN_PFX }}
+      SMARTDOCK_SIGN_PFX_PASSWORD: ${{ secrets.SMARTDOCK_SIGN_PFX_PASSWORD }}
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-      AUTOEXCEL_UPDATER_PUBKEY: ${{ vars.AUTOEXCEL_UPDATER_PUBKEY }}
-      AUTOEXCEL_CRASH_URL: ${{ vars.AUTOEXCEL_CRASH_URL }}
+      SMARTDOCK_UPDATER_PUBKEY: ${{ vars.SMARTDOCK_UPDATER_PUBKEY }}
+      SMARTDOCK_CRASH_URL: ${{ vars.SMARTDOCK_CRASH_URL }}
+      SMARTDOCK_GOOGLE_CLIENT_ID: ${{ vars.SMARTDOCK_GOOGLE_CLIENT_ID }}
+      SMARTDOCK_GOOGLE_CLIENT_SECRET: ${{ secrets.SMARTDOCK_GOOGLE_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -47,7 +51,7 @@ jobs:
         run: |
           $v = (Get-Content apps/desktop/src-tauri/tauri.conf.json | ConvertFrom-Json).version
           if ("v$v" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} != app version v$v" }
-          "AUTOEXCEL_VERSION=$v" >> $env:GITHUB_ENV
+          "SMARTDOCK_VERSION=$v" >> $env:GITHUB_ENV
 
       - run: pnpm install --frozen-lockfile
       - run: node apps/desktop/scripts/fetch-onnxruntime.mjs
@@ -68,7 +72,7 @@ jobs:
           tauriScript: pnpm tauri
           args: --config src-tauri/tauri.release.conf.json ${{ env.TAURI_EXTRA_ARGS }}
           tagName: ${{ github.ref_name }}
-          releaseName: AutoExcel ${{ github.ref_name }}
+          releaseName: Smart Dock ${{ github.ref_name }}
           releaseBody: See the changelog on the website. Checksums are in SHA256SUMS.txt.
           releaseDraft: true
           includeUpdaterJson: ${{ env.TAURI_SIGNING_PRIVATE_KEY != '' }}
@@ -85,7 +89,7 @@ jobs:
           gh release upload "${{ github.ref_name }}" SHA256SUMS.txt --clobber
           $name = [uri]::EscapeDataString($setup.Name)
           $url = "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/$name"
-          node packaging/winget/make-manifest.mjs $env:AUTOEXCEL_VERSION $url $setup.FullName winget
+          node packaging/winget/make-manifest.mjs $env:SMARTDOCK_VERSION $url $setup.FullName winget
 
       - uses: actions/upload-artifact@v4
         with:

@@ -70,7 +70,7 @@ export {
   probeLocal,
   type SecretFetch,
 } from "./models";
-export { OP_BY_NAME, OPS, type OpName, opCatalogue, type Risk } from "./ops";
+export { OP_BY_NAME, OPS, type OpName, type OpSpec, opCatalogue, type Risk } from "./ops";
 export {
   extractJson,
   type Plan,
@@ -95,7 +95,16 @@ export {
   redacts,
   SCHEMA_ONLY_ROWS,
 } from "./privacy";
-export { buildInstructions, buildPrompt, buildToolInstructions, type Snapshot } from "./prompt";
+export {
+  buildInstructions,
+  buildPrompt,
+  buildToolInstructions,
+  type ExcelInfo,
+  type ExcelTier,
+  excelAtLeast,
+  excelFunctionsLine,
+  type Snapshot,
+} from "./prompt";
 export {
   isLocal,
   type ModelRef,
@@ -133,6 +142,14 @@ export {
   migrateSettings,
   modelView,
 } from "./settings";
+export {
+  createSheetsBridge,
+  SHEETS_OPS,
+  type SheetsBridge,
+  type SheetsHttp,
+  sheetsNumberFormat,
+  spreadsheetIdFrom,
+} from "./sheets";
 export {
   costOf,
   formatCost,

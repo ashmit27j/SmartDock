@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace AutoExcel.Bridge.Core;
+namespace SmartDock.Bridge.Core;
 
 [ComImport]
 [Guid("00000016-0000-0000-C000-000000000046")]

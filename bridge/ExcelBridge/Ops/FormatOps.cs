@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
-using AutoExcel.Bridge.Core;
+using SmartDock.Bridge.Core;
 using Excel = Microsoft.Office.Interop.Excel;
 
-namespace AutoExcel.Bridge.Ops;
+namespace SmartDock.Bridge.Ops;
 
 public static class FormatOps
 {
@@ -75,6 +75,14 @@ public static class FormatOps
         "datetime" => "yyyy-mm-dd hh:mm",
         "text" => "@",
         "general" => "General",
+        // Finance presets: negatives in parentheses, a dash for zero, scaled by thousands/millions.
+        "financial" => $"#,##0{Decimals(decimals ?? 0)}_);(#,##0{Decimals(decimals ?? 0)});\"–\"_)",
+        "thousands" => $"#,##0{Decimals(decimals ?? 0)},_);(#,##0{Decimals(decimals ?? 0)},);\"–\"_)",
+        "millions" => $"#,##0{Decimals(decimals ?? 1)},,_);(#,##0{Decimals(decimals ?? 1)},,);\"–\"_)",
+        "billions" => $"#,##0{Decimals(decimals ?? 1)},,,_);(#,##0{Decimals(decimals ?? 1)},,,);\"–\"_)",
+        "multiple" => $"0{Decimals(decimals ?? 1)}\"x\"",
+        "bps" => "#,##0\" bps\";-#,##0\" bps\"",
+        "scientific" => $"0{Decimals(decimals ?? 2)}E+00",
         _ => throw BridgeException.BadParams($"Unknown number format preset '{preset}'."),
     };
 
@@ -175,6 +183,19 @@ public static class FormatOps
 
         var fcs = r.FormatConditions;
         var before = fcs.Count;
+        if (rule == "colorScale")
+        {
+            // Red (low) → white → green (high): correlation matrices, heat maps.
+            var cs = (Excel.ColorScale)fcs.AddColorScale(3);
+            ((Excel.ColorScaleCriterion)cs.ColorScaleCriteria[1]).FormatColor.Color = Cells.ParseColor("#F8696B");
+            ((Excel.ColorScaleCriterion)cs.ColorScaleCriteria[2]).FormatColor.Color = Cells.ParseColor("#FFFFFF");
+            ((Excel.ColorScaleCriterion)cs.ColorScaleCriteria[3]).FormatColor.Color = Cells.ParseColor("#63BE7B");
+            c.Inverse(new JsonObject
+            {
+                ["kind"] = "deleteFormatConditions", ["sheet"] = Cells.SheetOf(r), ["address"] = Cells.Addr(r), ["keep"] = before,
+            });
+            return new JsonObject { ["address"] = Cells.Addr(r), ["rules"] = fcs.Count };
+        }
         object added = rule switch
         {
             "expression" => fcs.Add(Excel.XlFormatConditionType.xlExpression, Type.Missing,

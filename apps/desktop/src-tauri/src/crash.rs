@@ -1,9 +1,9 @@
 //! Crash reports (Phase 6), opt-in.
 //!
-//! Rust panics and UI crashes are written to `%LOCALAPPDATA%\dev.autoexcel.desktop\logs\crashes`
+//! Rust panics and UI crashes are written to `%LOCALAPPDATA%\dev.smartdock.desktop\logs\crashes`
 //! as small text files: app version, Windows version, the error and its stack. No workbook
 //! contents, prompts or keys. They are only sent when the user turned on "Send crash reports"
-//! *and* this build has a report endpoint (`AUTOEXCEL_CRASH_URL` at compile time); otherwise they
+//! *and* this build has a report endpoint (`SMARTDOCK_CRASH_URL` at compile time); otherwise they
 //! stay on disk, where the user can read them.
 
 use std::path::{Path, PathBuf};
@@ -12,7 +12,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
-const ENDPOINT: Option<&str> = option_env!("AUTOEXCEL_CRASH_URL");
+const ENDPOINT: Option<&str> = option_env!("SMARTDOCK_CRASH_URL");
 const MAX_REPORT: usize = 64 * 1024;
 const KEEP: usize = 20;
 
@@ -31,7 +31,7 @@ fn now_ms() -> u128 {
 
 fn header(source: &str, version: &str) -> String {
     format!(
-        "AutoExcel {version}\nsource: {source}\nos: {} {}\ntime_ms: {}\n\n",
+        "Smart Dock {version}\nsource: {source}\nos: {} {}\ntime_ms: {}\n\n",
         std::env::consts::OS,
         os_version(),
         now_ms()

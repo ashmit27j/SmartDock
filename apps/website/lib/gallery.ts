@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { TOOL_BY_ID } from "@autoexcel/commands";
+import { TOOL_BY_ID } from "@smartdock/commands";
 import {
   type Pack,
   packLink,
@@ -8,13 +8,13 @@ import {
   STARTER_PACKS,
   slug,
   TOOL_PREFIX,
-} from "@autoexcel/recipes";
+} from "@smartdock/recipes";
 
 export interface GalleryPack {
   slug: string;
   pack: Pack;
   source: "starter" | "community";
-  /** `autoexcel://install?pack=…` — opens the app, which asks before installing. */
+  /** `smartdock://install?pack=…` — opens the app, which asks before installing. */
   link: string;
   /** Button labels in toolbar order. */
   buttons: string[];
@@ -49,14 +49,14 @@ function entry(pack: Pack, source: GalleryPack["source"], s = slug(pack.name)): 
 /** Starter packs (shipped in the app) + community packs from apps/website/gallery. */
 export function galleryPacks(): GalleryPack[] {
   const community = readdirSync(DIR)
-    .filter((f) => f.endsWith(".aetoolbar"))
+    .filter((f) => f.endsWith(".sdtoolbar"))
     .sort()
     .map((f) => {
       try {
         return entry(
           parsePack(readFileSync(join(DIR, f), "utf8")),
           "community",
-          f.replace(/\.aetoolbar$/, ""),
+          f.replace(/\.sdtoolbar$/, ""),
         );
       } catch (e) {
         throw new Error(`gallery/${f}: ${e instanceof Error ? e.message : String(e)}`);

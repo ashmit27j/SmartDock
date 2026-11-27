@@ -10,9 +10,9 @@ import {
   probeLocal,
   providerDef,
   resolveModel,
-} from "@autoexcel/agent";
-import { importPack, type Library, STARTER_PACKS } from "@autoexcel/recipes";
-import { applyTheme, Button, cn, type Theme } from "@autoexcel/ui";
+} from "@smartdock/agent";
+import { importPack, type Library, STARTER_PACKS } from "@smartdock/recipes";
+import { applyTheme, Button, cn, type Theme } from "@smartdock/ui";
 import { Check, Cloud, Cpu, KeyRound, LoaderCircle, Moon, Sun } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { bridge, type DownloadProgress, secretFetch, type VoiceStatus, voice } from "../lib/native";
@@ -112,7 +112,7 @@ export function Onboarding(props: OnboardingProps) {
 }
 
 const TITLES = [
-  "Welcome to AutoExcel. Pick a look.",
+  "Welcome to Smart Dock. Pick a look.",
   "Pick the brain",
   "Voice (optional)",
   "Choose a starter toolbar",
@@ -162,7 +162,7 @@ function ThemeStep({ theme, onTheme }: OnboardingProps) {
   return (
     <fieldset className="grid grid-cols-2 gap-2">
       <legend className="mb-2 text-xs text-muted">
-        AutoExcel sits next to Excel. You can switch any time with the sun/moon button in Settings.
+        Smart Dock sits next to Excel. You can switch any time with the sun/moon button in Settings.
       </legend>
       <Choice
         name="theme"
@@ -475,6 +475,12 @@ function PrivacyStep({ settings, onSettings, prefs, onPrefs }: OnboardingProps) 
         onChange={(v) => setPrivacy({ schemaOnly: v })}
         title="Schema-only for cloud models"
         body="Send headers, types and at most 5 sample rows."
+      />
+      <Toggle
+        checked={prefs.saveHistory}
+        onChange={(v) => onPrefs({ ...prefs, saveHistory: v })}
+        title="Remember my request history"
+        body="Keeps the History list on this PC between sessions. Off: it's cleared when Smart Dock closes. Your toolbars and buttons are always saved, and Undo works until the workbook closes either way."
       />
       <Toggle
         checked={prefs.updateCheck}

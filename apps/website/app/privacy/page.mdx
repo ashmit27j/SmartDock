@@ -2,7 +2,7 @@ import { PageHead } from "@/components/Page";
 
 export const metadata = {
   title: "Privacy",
-  description: "Exactly what AutoExcel sends, to whom, and what never leaves your PC.",
+  description: "Exactly what Smart Dock sends, to whom, and what never leaves your PC.",
 };
 
 <PageHead
@@ -16,7 +16,7 @@ export const metadata = {
 
 ## The app
 
-**We don't run a server that sees your data.** AutoExcel has no account, no analytics and no
+**We don't run a server that sees your data.** Smart Dock has no account, no analytics and no
 telemetry. The only network requests it makes are the ones below.
 
 | Request | Goes to | Contains | When |
@@ -56,14 +56,22 @@ side at send time. They are never written to a file or shown to the app's web vi
 ### Free cloud tiers
 
 Some free tiers (for example Gemini's and Mistral's free plans) may use prompts to improve their
-models. AutoExcel marks these in the provider list. If that matters, use a local model or a paid
+models. Smart Dock marks these in the provider list. If that matters, use a local model or a paid
 key.
 
 ### On your disk
 
-Settings, toolbars, history and usage: `%APPDATA%\dev.autoexcel.desktop`. Undo journal and
-safety copies: `%LOCALAPPDATA%\AutoExcel`. Exports: `Documents\AutoExcel\Exports`. Crash reports:
-`%LOCALAPPDATA%\dev.autoexcel.desktop\logs\crashes`.
+Settings, toolbars, history and usage: `%APPDATA%\dev.smartdock.desktop`. Undo journal and
+safety copies: `%LOCALAPPDATA%\Smart Dock`. Exports: `Documents\Smart Dock\Exports`. Crash reports:
+`%LOCALAPPDATA%\dev.smartdock.desktop\logs\crashes`.
+
+### Google Sheets (optional, beta)
+
+If you connect a Google account, Smart Dock signs in through Google in your browser and asks only
+for access to your spreadsheets. The sign-in token is kept in Windows Credential Manager on your PC.
+When you open a sheet, Smart Dock reads and changes it through Google's Sheets API directly from your
+PC; nothing passes through a server of ours. Disconnect in Settings → Google Sheets, which also revokes
+the access at Google.
 
 ## This website
 

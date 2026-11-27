@@ -5,7 +5,7 @@ import { PageHead } from "@/components/Page";
 
 export const metadata: Metadata = {
   title: "Open-source notices",
-  description: "Licences and attributions for the open-source software and models AutoExcel uses.",
+  description: "Licences and attributions for the open-source software and models Smart Dock uses.",
 };
 
 /** THIRD_PARTY_NOTICES.md from the repo root, read at build time. */
@@ -23,7 +23,7 @@ export default function OpenSource() {
       <PageHead
         eyebrow="Open source"
         title="Built on open source"
-        lead="AutoExcel is MIT-licensed and stands on other people's work. Their licences and attributions are below, exactly as shipped with the app."
+        lead="Smart Dock is MIT-licensed and stands on other people's work. Their licences and attributions are below, exactly as shipped with the app."
       />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <pre className="whitespace-pre-wrap break-words rounded-card border border-border bg-surface p-5 font-mono text-[13px] leading-relaxed text-fg">

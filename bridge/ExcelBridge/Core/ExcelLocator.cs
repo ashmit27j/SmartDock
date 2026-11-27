@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Excel = Microsoft.Office.Interop.Excel;
 
-namespace AutoExcel.Bridge.Core;
+namespace SmartDock.Bridge.Core;
 
 /// <summary>
 /// Attaches to the user's running Excel. Prefers the most recently active Excel window

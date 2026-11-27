@@ -36,7 +36,7 @@ export function SiteFooter() {
     <footer className="border-t border-border">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-4 sm:px-6">
         <div className="text-xs leading-relaxed text-muted">
-          <p className="text-sm font-semibold text-fg">AutoExcel</p>
+          <p className="text-sm font-semibold text-fg">Smart Dock</p>
           <p className="mt-2">Working name. Free and MIT-licensed.</p>
           <p className="mt-1">
             Not affiliated with Microsoft. Microsoft Excel is a trademark of Microsoft Corporation.

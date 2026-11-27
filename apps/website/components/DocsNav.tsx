@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@autoexcel/ui";
+import { cn } from "@smartdock/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 

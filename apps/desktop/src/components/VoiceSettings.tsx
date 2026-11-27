@@ -1,4 +1,4 @@
-import { Button, cn } from "@autoexcel/ui";
+import { Button, cn } from "@smartdock/ui";
 import { Download, LoaderCircle, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { type DownloadProgress, type VoiceStatus, voice } from "../lib/native";
@@ -31,7 +31,7 @@ export function VoiceSettings({
 
   if (!status)
     return (
-      <p className="text-xs text-muted">Voice input is available in the AutoExcel desktop app.</p>
+      <p className="text-xs text-muted">Voice input is available in the Smart Dock desktop app.</p>
     );
 
   const busy = !!status.downloading || (!!download && download.stage !== "error");

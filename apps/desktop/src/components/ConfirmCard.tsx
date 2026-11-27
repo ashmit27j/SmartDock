@@ -4,8 +4,8 @@ import {
   resolveAmbiguity,
   type Snapshot,
   type TaskSpec,
-} from "@autoexcel/agent";
-import { Button, cn } from "@autoexcel/ui";
+} from "@smartdock/agent";
+import { Button, cn } from "@smartdock/ui";
 import { ChevronRight, HelpCircle, Mic } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { RiskBadge } from "./PlanCard";

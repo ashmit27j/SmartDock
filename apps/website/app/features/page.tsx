@@ -1,4 +1,4 @@
-import { CATEGORY_LABEL } from "@autoexcel/commands";
+import { CATEGORY_LABEL } from "@smartdock/commands";
 import {
   Blocks,
   Command,
@@ -58,7 +58,7 @@ export default function Features() {
       <PageHead
         eyebrow="Features"
         title="Everything sits next to Excel, not inside a hidden copy."
-        lead="AutoExcel edits your real, open workbook with Excel's own features — formulas, tables, pivots — and shows you every change first."
+        lead="Smart Dock edits your real, open workbook with Excel's own features — formulas, tables, pivots — and shows you every change first."
       />
 
       <Section id="modes" title="Four ways to ask">
@@ -111,7 +111,7 @@ export default function Features() {
         </div>
         <p className="mt-4 text-sm text-muted">
           Tool categories: {Object.values(CATEGORY_LABEL).join(" · ")}. Share toolbars as{" "}
-          <code className="font-mono text-fg">.aetoolbar</code> files or install links — see the{" "}
+          <code className="font-mono text-fg">.sdtoolbar</code> files or install links — see the{" "}
           <Link href="/gallery" className="text-fg underline underline-offset-2">
             gallery
           </Link>
@@ -122,7 +122,7 @@ export default function Features() {
       <Section id="undo" title="Undo that survives macros">
         <div className="grid gap-4 md:grid-cols-3">
           <Card title="Journal" icon={<Undo2 className="size-[18px]" aria-hidden />}>
-            Before every change AutoExcel saves what the cells looked like. Undo AI action (or
+            Before every change Smart Dock saves what the cells looked like. Undo AI action (or
             Ctrl+Alt+Z) restores them — even after a macro cleared Excel's own undo.
           </Card>
           <Card title="History" icon={<History className="size-[18px]" aria-hidden />}>

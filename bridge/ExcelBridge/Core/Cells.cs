@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.CSharp.RuntimeBinder;
 using Excel = Microsoft.Office.Interop.Excel;
 
-namespace AutoExcel.Bridge.Core;
+namespace SmartDock.Bridge.Core;
 
 /// <summary>Range/cell helpers: addressing, 2-D array conversion, lossless snapshots.</summary>
 public static class Cells

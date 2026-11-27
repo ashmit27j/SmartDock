@@ -7,7 +7,7 @@
     <SelfContained>true</SelfContained>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>AutoExcel.Bridge</RootNamespace>
+    <RootNamespace>SmartDock.Bridge</RootNamespace>
     <AssemblyName>ExcelBridge</AssemblyName>
     <InvariantGlobalization>true</InvariantGlobalization>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>

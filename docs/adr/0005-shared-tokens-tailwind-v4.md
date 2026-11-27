@@ -12,7 +12,7 @@ The plan asks for design tokens as CSS variables plus a Tailwind preset consumed
 - `theme.css` — the Tailwind v4 preset: an `@theme inline` block mapping tokens to utilities (`bg-surface`, `text-fg`, `text-muted`, `bg-accent`, `text-on-accent`, `rounded-card`, `shadow-elevated`, …) and a `dark:` variant bound to `data-theme`.
 - Shared React components (Button, IconButton, MicButton) and theme helpers, consumed as TypeScript source.
 
-Each app does `@import "tailwindcss"; @import "@autoexcel/ui/tokens.css"; @import "@autoexcel/ui/theme.css";`.
+Each app does `@import "tailwindcss"; @import "@smartdock/ui/tokens.css"; @import "@smartdock/ui/theme.css";`.
 
 ## Consequences
 - Changing a colour in `tokens.css` updates the app and site together.

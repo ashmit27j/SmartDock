@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Excel = Microsoft.Office.Interop.Excel;
 
-namespace AutoExcel.Bridge.Core;
+namespace SmartDock.Bridge.Core;
 
 /// <summary>
 /// Formatting properties we can snapshot and restore. Capture collapses uniform blocks:

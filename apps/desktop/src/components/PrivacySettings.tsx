@@ -8,8 +8,8 @@ import {
   type PrivacySettings as Privacy,
   parseColumnList,
   SCHEMA_ONLY_ROWS,
-} from "@autoexcel/agent";
-import { Button } from "@autoexcel/ui";
+} from "@smartdock/agent";
+import { Button } from "@smartdock/ui";
 import { useEffect, useId, useState } from "react";
 import { type CrashStatus, crashes, shell, type UpdateInfo, updates } from "../lib/native";
 import type { Prefs } from "../lib/storage";
@@ -144,7 +144,7 @@ export function AboutSettings({ prefs, onPrefs }: { prefs: Prefs; onPrefs: (p: P
 
   const install = async () => {
     setBusy(true);
-    setMsg("Downloading the update… AutoExcel restarts when it's installed.");
+    setMsg("Downloading the update… Smart Dock restarts when it's installed.");
     try {
       await updates.install();
     } catch (e) {
@@ -180,6 +180,12 @@ export function AboutSettings({ prefs, onPrefs }: { prefs: Prefs; onPrefs: (p: P
       {info?.notes && (
         <p className="whitespace-pre-line px-1 text-xs text-muted">{info.notes.slice(0, 600)}</p>
       )}
+      <Check
+        checked={prefs.saveHistory}
+        onChange={(v) => onPrefs({ ...prefs, saveHistory: v })}
+        title="Remember my request history"
+        body="Keep the History list on this PC between sessions. Turning it off deletes what's saved. Nothing is ever sent anywhere."
+      />
       <Check
         checked={prefs.updateCheck}
         onChange={(v) => onPrefs({ ...prefs, updateCheck: v })}

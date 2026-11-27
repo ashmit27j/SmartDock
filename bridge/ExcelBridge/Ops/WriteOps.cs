@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using AutoExcel.Bridge.Core;
+using SmartDock.Bridge.Core;
 using Excel = Microsoft.Office.Interop.Excel;
 
-namespace AutoExcel.Bridge.Ops;
+namespace SmartDock.Bridge.Ops;
 
 public static class WriteOps
 {

@@ -60,7 +60,7 @@ export const OPS = [
   spec({
     op: "format.numberFormat",
     risk: "safe",
-    doc: 'format.numberFormat {range, preset:"currency"|"accounting"|"number"|"integer"|"percent"|"date"|"datetime"|"text"|"general", decimals?, symbol?} or {range, format:"<Excel format code>"}',
+    doc: 'format.numberFormat {range, preset:"currency"|"accounting"|"number"|"integer"|"percent"|"date"|"datetime"|"text"|"general"|"financial"|"thousands"|"millions"|"billions"|"multiple"|"bps"|"scientific", decimals?, symbol?} or {range, format:"<Excel format code>"} — financial = (negatives), thousands/millions/billions show scaled values without changing them, multiple = 8.5x',
     args: z
       .object({
         range,
@@ -75,6 +75,13 @@ export const OPS = [
             "datetime",
             "text",
             "general",
+            "financial",
+            "thousands",
+            "millions",
+            "billions",
+            "multiple",
+            "bps",
+            "scientific",
           ])
           .optional(),
         format: z.string().optional(),
@@ -113,7 +120,7 @@ export const OPS = [
       'format.conditional {range, rule:"expression", formula:"=<formula relative to the FIRST cell of range>", fill?, fontColor?, bold?} | ' +
       '{range, rule:"cellValue", operator:"gt"|"ge"|"lt"|"le"|"eq"|"ne"|"between"|"notBetween", value, value2?, fill?} | ' +
       '{range, rule:"duplicates"|"unique"|"blanks", fill?} | {range, rule:"textContains", text, fill?} | ' +
-      '{range, rule:"top"|"bottom", rank?=10, percent?, fill?}. ' +
+      '{range, rule:"top"|"bottom", rank?=10, percent?, fill?} | {range, rule:"colorScale"} (red-white-green heat map). ' +
       "To highlight whole rows use the full row range (e.g. A2:H500) and lock columns with $ (=$D2<TODAY()).",
     args: z.object({
       range,
@@ -126,6 +133,7 @@ export const OPS = [
         "blanks",
         "top",
         "bottom",
+        "colorScale",
       ]),
       rank: z.number().int().min(1).max(1000).optional(),
       percent: z.boolean().optional(),
@@ -526,7 +534,7 @@ export const OPS = [
   spec({
     op: "export.csv",
     risk: "safe",
-    doc: "export.csv {sheet?, range?, path?} — save as UTF-8 CSV (default: Documents\\AutoExcel\\Exports)",
+    doc: "export.csv {sheet?, range?, path?} — save as UTF-8 CSV (default: Documents\\Smart Dock\\Exports)",
     args: z.object({
       sheet: z.string().optional(),
       range: range.optional(),
@@ -537,9 +545,131 @@ export const OPS = [
   spec({
     op: "export.pdf",
     risk: "safe",
-    doc: "export.pdf {sheet?, path?} — save the sheet as PDF (default: Documents\\AutoExcel\\Exports)",
+    doc: "export.pdf {sheet?, path?} — save the sheet as PDF (default: Documents\\Smart Dock\\Exports)",
     args: z.object({ sheet: z.string().optional(), path: z.string().optional() }),
     label: (a) => `Export ${a.sheet ?? "sheet"} to PDF`,
+  }),
+  // ---------- modelling & analysis (finance) ----------
+  spec({
+    op: "structure.unpivot",
+    risk: "modifies",
+    doc: "structure.unpivot {range:<data with headers>, idColumns?=1, attributeHeader?, valueHeader?, sheetName?, keepBlanks?} — wide → long table on a new sheet (e.g. months across → one row per month)",
+    args: z.object({
+      range,
+      idColumns: z.number().int().min(1).max(50).optional(),
+      attributeHeader: z.string().optional(),
+      valueHeader: z.string().optional(),
+      sheetName: z.string().min(1).max(31).optional(),
+      keepBlanks: z.boolean().optional(),
+    }),
+    label: (a) =>
+      `Unpivot ${a.range} (keep ${a.idColumns ?? 1} id column${(a.idColumns ?? 1) > 1 ? "s" : ""})`,
+  }),
+  spec({
+    op: "audit.trace",
+    risk: "safe",
+    doc: "audit.trace {range:<one cell>, arrows?} — read-only list of the cell's precedents and dependents, across sheets; arrows draws Excel's trace arrows",
+    args: z.object({ range, arrows: z.boolean().optional() }),
+    label: (a) => `Trace precedents and dependents of ${a.range}`,
+  }),
+  spec({
+    op: "audit.model",
+    risk: "safe",
+    doc: "audit.model {sheet?} — read-only model review: hard-coded numbers inside formulas, formulas that break their row/column pattern, circular references, error cells",
+    args: z.object({ sheet: z.string().optional() }),
+    label: (a) => `Model audit${a.sheet ? ` of ${a.sheet}` : ""}`,
+  }),
+  spec({
+    op: "workbook.refreshAll",
+    risk: "modifies",
+    doc: "workbook.refreshAll {} — refresh every query, connection and pivot table, then recalculate",
+    args: z.object({}),
+    label: () => "Refresh all data and pivots",
+  }),
+  spec({
+    op: "format.colorCode",
+    risk: "safe",
+    doc: 'format.colorCode {range, inputs?="#0000FF", formulas?="#000000", links?="#008000"} — financial-model colour convention: typed numbers blue, formulas black, links to other sheets green',
+    args: z.object({
+      range,
+      inputs: color.optional(),
+      formulas: color.optional(),
+      links: color.optional(),
+    }),
+    label: (a) => `Colour-code inputs, formulas and links in ${a.range}`,
+  }),
+  spec({
+    op: "analysis.dataTable",
+    risk: "modifies",
+    doc: "analysis.dataTable {output:<formula cell>, at:<top-left of an empty block>, rowInput?:<cell>, rowValues?:[n...], columnInput?:<cell>, columnValues?:[n...]} — What-If sensitivity table (one or two variables); input cells must be on the same sheet as the table",
+    args: z
+      .object({
+        output: range,
+        at: range,
+        rowInput: range.optional(),
+        rowValues: z.array(z.number()).min(1).max(50).optional(),
+        columnInput: range.optional(),
+        columnValues: z.array(z.number()).min(1).max(200).optional(),
+      })
+      .refine((a) => a.rowInput || a.columnInput, "give rowInput or columnInput"),
+    label: (a) =>
+      `Sensitivity of ${a.output} to ${[a.rowInput, a.columnInput].filter(Boolean).join(" and ")} at ${a.at}`,
+  }),
+  spec({
+    op: "analysis.goalSeek",
+    risk: "modifies",
+    doc: "analysis.goalSeek {set:<formula cell>, to:<number>, by:<input cell>} — change the input until the formula equals the target",
+    args: z.object({ set: range, to: z.number(), by: range }),
+    label: (a) => `Goal seek ${a.set} = ${a.to} by changing ${a.by}`,
+  }),
+  spec({
+    op: "formula.wrap",
+    risk: "modifies",
+    doc: 'formula.wrap {range, fn:"iferror"|"ifna"|"round"|"roundup"|"rounddown", digits?=2, fallback?} — wrap every formula in the range (already-wrapped ones are skipped)',
+    args: z.object({
+      range,
+      fn: z.enum(["iferror", "ifna", "round", "roundup", "rounddown"]),
+      digits: z.number().int().min(-10).max(15).optional(),
+      fallback: z.union([z.string(), z.number(), z.boolean()]).optional(),
+    }),
+    label: (a) =>
+      `Wrap formulas in ${a.range} with ${a.fn.toUpperCase()}${a.fn.startsWith("round") ? ` (${a.digits ?? 2} dp)` : ""}`,
+  }),
+  spec({
+    op: "formula.anchor",
+    risk: "modifies",
+    doc: 'formula.anchor {range, mode:"absolute"|"relative"|"row"|"column"} — F4 for every formula: $A$1, A1, A$1 (row) or $A1 (column)',
+    args: z.object({ range, mode: z.enum(["absolute", "relative", "row", "column"]) }),
+    label: (a) => `Make references ${a.mode} in ${a.range}`,
+  }),
+  spec({
+    op: "write.scale",
+    risk: "modifies",
+    doc: 'write.scale {range, operation:"multiply"|"divide"|"add"|"subtract"|"negate", value?, formulas?=false} — Paste-Special arithmetic on typed numbers (e.g. ÷1000 to show in thousands, negate to flip signs); formulas only when formulas=true',
+    args: z.object({
+      range,
+      operation: z.enum(["multiply", "divide", "add", "subtract", "negate"]),
+      value: z.number().optional(),
+      formulas: z.boolean().optional(),
+    }),
+    label: (a) =>
+      a.operation === "negate"
+        ? `Flip the sign of numbers in ${a.range}`
+        : `${a.operation[0]?.toUpperCase()}${a.operation.slice(1)} numbers in ${a.range} by ${a.value}`,
+  }),
+  spec({
+    op: "names.fromHeaders",
+    risk: "modifies",
+    doc: "names.fromHeaders {range:<data with headers>, left?=false} — a named range per column from its header (left=true: per row from the first column)",
+    args: z.object({ range, left: z.boolean().optional() }),
+    label: (a) => `Create named ranges from the headers of ${a.range}`,
+  }),
+  spec({
+    op: "workbook.contents",
+    risk: "modifies",
+    doc: "workbook.contents {name?} — a Contents sheet at the front with a link to every sheet",
+    args: z.object({ name: z.string().min(1).max(31).optional() }),
+    label: () => "Add a Contents sheet with links",
   }),
 ] as const;
 

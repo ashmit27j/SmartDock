@@ -1,7 +1,7 @@
 /**
  * Recipe & toolbar schema (§7.2, §11): `{id, name, icon, aliases[], voiceAliases[],
  * type: builtin|ai|macro|keys|chain, params[], body, version}`. Toolbars hold button refs:
- * "tool:<builtin id>" for Tool Library tools, or a recipe id. Packs (.aetoolbar) carry toolbars
+ * "tool:<builtin id>" for Tool Library tools, or a recipe id. Packs (.sdtoolbar) carry toolbars
  * plus the recipes they use, so an export imports cleanly on another PC.
  */
 import { z } from "zod";
@@ -98,7 +98,7 @@ export const LibrarySchema = z.object({
 });
 export type Library = z.infer<typeof LibrarySchema>;
 
-export const PACK_FORMAT = "autoexcel-toolbar";
+export const PACK_FORMAT = "smartdock-toolbar";
 
 export const PackSchema = z.object({
   format: z.literal(PACK_FORMAT),

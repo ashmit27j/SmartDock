@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
-using AutoExcel.Bridge.Core;
+using SmartDock.Bridge.Core;
 
-namespace AutoExcel.Bridge.Ops;
+namespace SmartDock.Bridge.Ops;
 
 public delegate JsonNode? OpHandler(OpContext ctx);
 
@@ -23,6 +23,7 @@ public static class Registry
         AnalysisOps.Register();
         WorkbookOps.Register();
         VbaOps.Register();
+        FinanceOps.Register();
     }
 
     internal static void Add(string name, bool mutating, OpHandler handler) =>

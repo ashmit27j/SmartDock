@@ -18,7 +18,7 @@ if (!workbook) {
   process.exit(2);
 }
 
-const pipe = `autoexcel-toolpack-${process.pid}`;
+const pipe = `smartdock-toolpack-${process.pid}`;
 const bridge = spawn(exe, ["--pipe", pipe, "--parent-pid", String(process.pid)], {
   stdio: ["ignore", "ignore", "inherit"],
 });

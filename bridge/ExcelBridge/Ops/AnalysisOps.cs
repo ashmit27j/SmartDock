@@ -2,10 +2,10 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using AutoExcel.Bridge.Core;
+using SmartDock.Bridge.Core;
 using Excel = Microsoft.Office.Interop.Excel;
 
-namespace AutoExcel.Bridge.Ops;
+namespace SmartDock.Bridge.Ops;
 
 /// <summary>
 /// Phase 5 analysis and audit tools (§7.4 Analyse, Workbook → Health Check / Performance Doctor /

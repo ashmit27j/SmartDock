@@ -1,5 +1,5 @@
-import type { PlanStep, Risk, StepPreview, StepResult } from "@autoexcel/agent";
-import { cn } from "@autoexcel/ui";
+import type { PlanStep, Risk, StepPreview, StepResult } from "@smartdock/agent";
+import { cn } from "@smartdock/ui";
 import { AlertTriangle, Check, FolderOpen, LoaderCircle, X } from "lucide-react";
 import { shell } from "../lib/native";
 import type { Fix } from "../useAgent";

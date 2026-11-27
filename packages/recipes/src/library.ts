@@ -3,7 +3,7 @@
  * typed alias or voice alias, recipe variables, chains, import/export and "save as button"
  * suggestions. Pure functions over plain JSON, so the app persists it as-is.
  */
-import { type BuiltinTool, normalise, TOOL_BY_ID } from "@autoexcel/commands";
+import { type BuiltinTool, normalise, TOOL_BY_ID } from "@smartdock/commands";
 import { z } from "zod";
 import {
   type Library,
@@ -401,7 +401,7 @@ export function importPack(lib: Library, pack: Pack): ImportResult {
 // ---------- deep links ----------
 
 /**
- * `autoexcel://install?pack=<base64url JSON>` or `autoexcel://install?url=https://…/x.aetoolbar`.
+ * `smartdock://install?pack=<base64url JSON>` or `smartdock://install?url=https://…/x.sdtoolbar`.
  * Returns what to install; nothing is installed without the user confirming in the app.
  */
 export function parseDeepLink(link: string): { pack: Pack } | { url: string } | null {
@@ -411,7 +411,7 @@ export function parseDeepLink(link: string): { pack: Pack } | { url: string } | 
   } catch {
     return null;
   }
-  if (u.protocol !== "autoexcel:") return null;
+  if (u.protocol !== "smartdock:") return null;
   const action = (u.hostname || u.pathname.replace(/^\/+/, "")).toLowerCase();
   if (action !== "install") return null;
   const url = u.searchParams.get("url");
@@ -433,7 +433,7 @@ export function packLink(p: Pack): string {
   const bytes = new TextEncoder().encode(JSON.stringify(p));
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
-  return `autoexcel://install?pack=${btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+  return `smartdock://install?pack=${btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
 }
 
 // ---------- "save as button?" ----------
@@ -480,4 +480,73 @@ export function recipeFromRequest(lib: Library, request: string, name?: string):
     type: "ai",
     body: { prompt: request.trim() },
   });
+}
+
+// ---------- Record Steps → Recipe ----------
+
+/** One thing the user ran while recording. */
+export type RecordedStep =
+  | { kind: "tool"; tool: string; args: string; label: string }
+  | { kind: "recipe"; id: string; label: string }
+  | { kind: "ai"; prompt: string; label: string };
+
+/**
+ * Turn a recording into a chain button on the active toolbar. Tools run with arguments and AI
+ * requests become their own small recipes (the chain refers to them), plain tools and existing
+ * recipes are referenced directly. One Undo still reverts the whole chain when it runs.
+ */
+export function chainFromRecording(
+  lib: Library,
+  steps: readonly RecordedStep[],
+  name?: string,
+): { lib: Library; recipe: Recipe } {
+  if (!steps.length) throw new ChainError("Nothing was recorded.");
+  if (steps.length > 20) throw new ChainError("A chain can have at most 20 steps.");
+  const title = (name ?? `Recorded: ${steps.map((s) => s.label).join(" → ")}`).trim().slice(0, 60);
+  const chainId = uniqueId(
+    title,
+    lib.recipes.map((r) => r.id),
+  );
+  let next = lib;
+  const refs: string[] = [];
+  steps.forEach((s, i) => {
+    if (s.kind === "recipe") {
+      refs.push(s.id);
+      return;
+    }
+    if (s.kind === "tool" && !s.args.trim()) {
+      refs.push(`${TOOL_PREFIX}${s.tool}`);
+      return;
+    }
+    const id = uniqueId(
+      `${chainId}-${i + 1}`,
+      next.recipes.map((r) => r.id),
+    );
+    const stepName = `${title.slice(0, 40)} · ${i + 1}`;
+    const input =
+      s.kind === "tool"
+        ? {
+            id,
+            name: stepName,
+            icon: "wrench",
+            type: "builtin",
+            body: { tool: s.tool, args: s.args.trim() },
+          }
+        : { id, name: stepName, icon: "sparkles", type: "ai", body: { prompt: s.prompt.trim() } };
+    next = upsertRecipe(next, input).lib;
+    refs.push(id);
+  });
+  const res = upsertRecipe(next, {
+    id: chainId,
+    name: title,
+    icon: "list-checks",
+    type: "chain",
+    description:
+      `Recorded ${new Date().toISOString().slice(0, 10)}: ${steps.map((s) => s.label).join(" → ")}`.slice(
+        0,
+        300,
+      ),
+    body: { steps: refs, stopOnError: true },
+  });
+  return { lib: addButton(res.lib, res.lib.active, res.recipe.id), recipe: res.recipe };
 }

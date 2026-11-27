@@ -2,10 +2,10 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json.Nodes;
-using AutoExcel.Bridge.Core;
+using SmartDock.Bridge.Core;
 using Excel = Microsoft.Office.Interop.Excel;
 
-namespace AutoExcel.Bridge.Ops;
+namespace SmartDock.Bridge.Ops;
 
 /// <summary>
 /// Phase 5 workbook tools: Safe Import (lossless CSV), Combine Files from Folder, Append Sheets,
@@ -73,7 +73,7 @@ public static class WorkbookOps
 
     public static string ExportDir()
     {
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AutoExcel", "Exports");
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Smart Dock", "Exports");
         Directory.CreateDirectory(dir);
         return dir;
     }

@@ -10,8 +10,8 @@ use tauri_plugin_updater::UpdaterExt;
 
 use crate::bridge::Bridge;
 
-/// Set by the release workflow (`AUTOEXCEL_UPDATER_PUBKEY`); overrides the config's empty key.
-pub const PUBKEY: Option<&str> = option_env!("AUTOEXCEL_UPDATER_PUBKEY");
+/// Set by the release workflow (`SMARTDOCK_UPDATER_PUBKEY`); overrides the config's empty key.
+pub const PUBKEY: Option<&str> = option_env!("SMARTDOCK_UPDATER_PUBKEY");
 
 pub fn plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R, tauri_plugin_updater::Config> {
     let mut b = tauri_plugin_updater::Builder::new();

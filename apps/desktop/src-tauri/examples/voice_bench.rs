@@ -2,21 +2,21 @@
 //!
 //!   cargo run --release --example voice_bench -- [--download] a.wav [b.wav …]
 //!
-//! Loads the default speech model from the app's model folder (or `$AUTOEXCEL_MODELS`), optionally
+//! Loads the default speech model from the app's model folder (or `$SMARTDOCK_MODELS`), optionally
 //! downloading it first through the app's checksummed downloader, then prints one JSON line per
 //! WAV: the transcript and how long processing took after "key release".
 
 use std::path::PathBuf;
 use std::time::Instant;
 
-use autoexcel_lib::voice::{self, models};
+use smartdock_lib::voice::{self, models};
 
 fn models_dir() -> PathBuf {
-    std::env::var("AUTOEXCEL_MODELS")
+    std::env::var("SMARTDOCK_MODELS")
         .map(PathBuf::from)
         .unwrap_or_else(|_| {
             PathBuf::from(std::env::var("LOCALAPPDATA").expect("LOCALAPPDATA"))
-                .join("dev.autoexcel.desktop")
+                .join("dev.smartdock.desktop")
                 .join("models")
         })
 }

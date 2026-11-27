@@ -1,4 +1,4 @@
-//! OS integration for Phase 4: the `autoexcel://` deep link (install a toolbar pack from the
+//! OS integration for Phase 4: the `smartdock://` deep link (install a toolbar pack from the
 //! website gallery), saving exported packs, and revealing files in Explorer.
 
 use std::path::PathBuf;
@@ -6,7 +6,7 @@ use std::sync::Mutex;
 
 use tauri::{AppHandle, Emitter, Manager};
 
-pub const SCHEME: &str = "autoexcel";
+pub const SCHEME: &str = "smartdock";
 
 /// A link that arrived before the webview was listening (first launch from a link).
 static PENDING: Mutex<Option<String>> = Mutex::new(None);
@@ -28,7 +28,7 @@ pub fn deep_link_take() -> Option<String> {
     PENDING.lock().unwrap().take()
 }
 
-/// Register `autoexcel://` for the current user (no admin). The installer does the same; doing
+/// Register `smartdock://` for the current user (no admin). The installer does the same; doing
 /// it at start-up keeps dev builds and moved installs working.
 #[cfg(windows)]
 pub fn register_scheme() {
@@ -55,7 +55,7 @@ pub fn register_scheme() {
         );
     };
     let root = format!("Software\\Classes\\{SCHEME}");
-    set(&root, None, "URL:AutoExcel toolbar pack");
+    set(&root, None, "URL:Smart Dock toolbar pack");
     set(&root, Some("URL Protocol"), "");
     set(&format!("{root}\\shell\\open\\command"), None, &command);
 }
@@ -65,7 +65,7 @@ pub fn register_scheme() {}
 
 fn exports_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let docs = app.path().document_dir().map_err(|e| e.to_string())?;
-    let dir = docs.join("AutoExcel").join("Exports");
+    let dir = docs.join("Smart Dock").join("Exports");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir)
 }
@@ -89,7 +89,7 @@ fn safe_name(name: &str) -> String {
     }
 }
 
-/// Save text (an exported .aetoolbar pack) to Documents\AutoExcel\Exports; returns the path.
+/// Save text (an exported .sdtoolbar pack) to Documents\Smart Dock\Exports; returns the path.
 #[tauri::command]
 pub fn save_export(app: AppHandle, name: String, contents: String) -> Result<String, String> {
     if contents.len() > 5_000_000 {
@@ -109,6 +109,30 @@ pub fn reveal_path(path: String) -> Result<(), String> {
     }
     std::process::Command::new("explorer")
         .arg(format!("/select,{}", p.display()))
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Hosts the app may open in the user's browser (feedback form, docs, releases).
+const OPEN_HOSTS: [&str; 2] = ["github.com", "smartdock.app"];
+
+/// Open an https link from a fixed allowlist in the default browser (Send feedback, Docs).
+#[tauri::command]
+pub fn open_url(url: String) -> Result<(), String> {
+    let rest = url
+        .strip_prefix("https://")
+        .ok_or_else(|| "Only https links can be opened.".to_string())?;
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if !OPEN_HOSTS.iter().any(|h| host == *h || host.ends_with(&format!(".{h}"))) {
+        return Err(format!("Smart Dock doesn't open links to {host}."));
+    }
+    if url.chars().any(|c| c.is_control() || c == '"') {
+        return Err("That link has characters that can't be opened.".into());
+    }
+    // url.dll's handler opens the default browser without going through a shell.
+    std::process::Command::new("rundll32")
+        .args(["url.dll,FileProtocolHandler", &url])
         .spawn()
         .map(|_| ())
         .map_err(|e| e.to_string())

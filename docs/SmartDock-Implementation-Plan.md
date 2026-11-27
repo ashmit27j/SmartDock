@@ -1,6 +1,6 @@
-# AutoExcel — Product Research & Implementation Plan
+# Smart Dock — Product Research & Implementation Plan
 
-*Codename: AutoExcel · Windows desktop overlay + marketing/docs website · Plan date: 21 Nov 2026*
+*Codename: Smart Dock · Windows desktop overlay + marketing/docs website · Plan date: 21 Nov 2026*
 
 > **For Claude Code:** this document is the build spec. Work phase by phase (Section 12). Each phase ends with acceptance criteria — do not start the next phase until they pass. Where this plan says "borrow from X", check the licence notes in Section 4 and keep attribution files.
 
@@ -8,7 +8,7 @@
 
 ## 1. Vision in one paragraph
 
-AutoExcel is a free, always-available overlay that sits on top of Microsoft Excel on Windows. The user **types or speaks** what they want ("remove duplicates in this table by email, then highlight overdue invoices in red"). AutoExcel turns that raw input into a precise, structured prompt, hands it to an **Excel-expert AI agent**, shows a **preview of the planned changes**, applies them to the live workbook, and keeps a **one-click AI undo** for everything it did. Users pick the brain: **local models** (Ollama / LM Studio / llama.cpp — fully offline and free), **free cloud tiers**, or **their own API keys**. Around the input box sits a **customisable toolbar** of one-click tools, saved AI recipes and macros, each also callable with a single word or a voice command.
+Smart Dock is a free, always-available overlay that sits on top of Microsoft Excel on Windows. The user **types or speaks** what they want ("remove duplicates in this table by email, then highlight overdue invoices in red"). Smart Dock turns that raw input into a precise, structured prompt, hands it to an **Excel-expert AI agent**, shows a **preview of the planned changes**, applies them to the live workbook, and keeps a **one-click AI undo** for everything it did. Users pick the brain: **local models** (Ollama / LM Studio / llama.cpp — fully offline and free), **free cloud tiers**, or **their own API keys**. Around the input box sits a **customisable toolbar** of one-click tools, saved AI recipes and macros, each also callable with a single word or a voice command.
 
 ### Product principles
 1. **Excel stays the source of truth.** We edit the real workbook using Excel's own features (formulas, tables, pivots), never a hidden copy.
@@ -17,7 +17,7 @@ AutoExcel is a free, always-available overlay that sits on top of Microsoft Exce
 4. **Fast for the 80% case.** One-word commands and toolbar buttons for common jobs; the AI handles the long tail.
 5. **Looks like it belongs next to Excel.** Clean, minimal, dark-gray or white, Excel green accent, sans-serif.
 
-> **Naming note:** "Excel" is a Microsoft trademark. Keep *AutoExcel* as an internal codename, but pick a public name without "Excel" in it before launch (e.g. *Cellcast*, *Gridspeak*, *Sheetpilot* — check domain + trademark availability).
+> **Naming note:** "Excel" is a Microsoft trademark. Keep *Smart Dock* as an internal codename, but pick a public name without "Excel" in it before launch (e.g. *Cellcast*, *Gridspeak*, *Sheetpilot* — check domain + trademark availability).
 
 ---
 
@@ -83,7 +83,7 @@ Research sources: r/excel frustration threads, Microsoft Q&A/feedback portal, Da
 ## 5. Architecture
 
 ```
-┌──────────────────────────── AutoExcel Desktop (Tauri v2) ────────────────────────────┐
+┌──────────────────────────── Smart Dock Desktop (Tauri v2) ────────────────────────────┐
 │  React + TS + Tailwind UI (overlay windows)                                            │
 │   ├─ Command Bar / Voice Pill      ├─ Toolbar (customisable)   ├─ Panel: Chat·Plan·History │
 │   └─ Settings: Models · Voice · Toolbar · Privacy · Shortcuts                          │
@@ -101,7 +101,7 @@ Research sources: r/excel frustration threads, Microsoft Q&A/feedback portal, Da
 │   ├─ secrets (keyring), settings (tauri-plugin-store), journal DB (SQLite via rusqlite) │
 │   └─ bridge client: spawns & talks to ExcelBridge over named pipe (JSON-RPC 2.0)        │
 └──────────────────────────────────────┬─────────────────────────────────────────────────┘
-                                       │ \\.\pipe\autoexcel-bridge
+                                       │ \\.\pipe\smartdock-bridge
 ┌──────────────────────────────────────▼─────────────────────────────────────────────────┐
 │  ExcelBridge.exe (.NET 8, self-contained sidecar)                                        │
 │   ├─ Live mode: attach to running Excel via COM (ROT lookup), STA thread, IMessageFilter │
@@ -189,7 +189,7 @@ Window tracking: use `SetWinEventHook` (EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTE
   3. **Macro** — runs a VBA macro from Personal.xlsb / open workbook, or a stored macro from the app's macro library.
   4. **Key sequence** — sends Excel keyboard shortcuts / ribbon accelerators (e.g. `Alt,H,O,I` autofit).
   5. **Chain** — sequence of any of the above (a mini workflow), with "stop on error".
-- **Import / export** toolbar packs as JSON (`.aetoolbar`), share via the website gallery; deep link `autoexcel://install?pack=…`.
+- **Import / export** toolbar packs as JSON (`.sdtoolbar`), share via the website gallery; deep link `smartdock://install?pack=…`.
 - **Usage-based suggestions**: if the same prompt is run 3+ times, offer "Save as one-click button?".
 
 ### 7.3 One-word & voice commands
@@ -215,7 +215,7 @@ Window tracking: use `SetWinEventHook` (EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTE
 - **STT settings**: model picker (Parakeet v3 / Whisper small/medium/turbo), language, push-to-talk vs toggle, mic picker, optional cloud STT with own key.
 
 ### 7.6 History, undo & checkpoints
-- **Journal** (SQLite): per run → ops with before-state payloads (values, formulas, number formats, fill/font for ≤ 50k cells; larger ops trigger a full-file checkpoint via `SaveCopyAs` into `%LOCALAPPDATA%\AutoExcel\checkpoints\<workbook-hash>\`).
+- **Journal** (SQLite): per run → ops with before-state payloads (values, formulas, number formats, fill/font for ≤ 50k cells; larger ops trigger a full-file checkpoint via `SaveCopyAs` into `%LOCALAPPDATA%\Smart Dock\checkpoints\<workbook-hash>\`).
 - **Undo AI action** (button + `Ctrl+Alt+Z`) restores the last run; History tab allows restoring any run in reverse order or opening a checkpoint.
 - Structural ops store inverse ops (inserted sheet → delete; renamed → rename back).
 - Retention setting (default: last 50 runs / 2 GB).
@@ -294,7 +294,7 @@ Website design = same tokens; white theme default with dark toggle; a faint spre
 ## 10. Repository layout (monorepo, pnpm + Turborepo)
 
 ```
-autoexcel/
+smartdock/
 ├─ apps/
 │  ├─ desktop/                 # Tauri v2 app
 │  │  ├─ src/                  # React UI (overlay windows, settings)
@@ -416,12 +416,12 @@ autoexcel/
 
 ---
 
-## 16. Open questions for the founder
-1. Public product name & domain.
-2. Fully open-source (MIT) or source-available core? (Open source helps trust and the "free" story.)
-3. Minimum Excel version to support at launch (recommend 2016+ desktop).
-4. Ship a hosted "free starter" model proxy (costs you money) or rely only on local + user's free keys? (Plan assumes the latter.)
-5. Priority personas for beta: finance analysts, ops/admin, students?
+## 16. Open questions for the founder (answered 2026-11-27)
+1. Public product name & domain: **Smart Dock** ("for Microsoft Excel" used descriptively only). Domain still open.
+2. Licence: **MIT**.
+3. Minimum Excel: **2016 desktop**; extra functions light up on 2019, 2021 and 365 (the bridge probes which functions exist).
+4. Hosted model proxy: **no**. Local models, free tiers and the user's own keys only; the app talks to no service of ours.
+5. Beta personas: **finance first** (analysts, modelling, quants), then ops/admin.
 
 ---
 

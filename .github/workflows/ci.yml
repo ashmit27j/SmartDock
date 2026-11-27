@@ -25,7 +25,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       # Model eval harness self-check (golden plans, no model calls).
-      - run: pnpm --filter @autoexcel/agent eval
+      - run: pnpm --filter @smartdock/agent eval
       - run: pnpm build
 
   bridge:
@@ -60,7 +60,7 @@ jobs:
           workspaces: apps/desktop/src-tauri
       - run: pnpm install --frozen-lockfile
         working-directory: .
-      - run: pnpm --filter @autoexcel/desktop build
+      - run: pnpm --filter @smartdock/desktop build
         working-directory: .
       # tauri.conf.json bundles the pinned onnxruntime.dll (voice); tauri-build checks it exists.
       - run: node apps/desktop/scripts/fetch-onnxruntime.mjs

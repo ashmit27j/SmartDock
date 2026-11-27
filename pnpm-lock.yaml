@@ -20,16 +20,16 @@ importers:
 
   apps/desktop:
     dependencies:
-      '@autoexcel/agent':
+      '@smartdock/agent':
         specifier: workspace:*
         version: link:../../packages/agent
-      '@autoexcel/commands':
+      '@smartdock/commands':
         specifier: workspace:*
         version: link:../../packages/commands
-      '@autoexcel/recipes':
+      '@smartdock/recipes':
         specifier: workspace:*
         version: link:../../packages/recipes
-      '@autoexcel/ui':
+      '@smartdock/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@fontsource-variable/inter':
@@ -78,16 +78,16 @@ importers:
 
   apps/website:
     dependencies:
-      '@autoexcel/agent':
+      '@smartdock/agent':
         specifier: workspace:*
         version: link:../../packages/agent
-      '@autoexcel/commands':
+      '@smartdock/commands':
         specifier: workspace:*
         version: link:../../packages/commands
-      '@autoexcel/recipes':
+      '@smartdock/recipes':
         specifier: workspace:*
         version: link:../../packages/recipes
-      '@autoexcel/ui':
+      '@smartdock/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@fontsource-variable/inter':
@@ -164,7 +164,7 @@ importers:
 
   packages/commands:
     dependencies:
-      '@autoexcel/agent':
+      '@smartdock/agent':
         specifier: workspace:*
         version: link:../agent
     devDependencies:
@@ -174,10 +174,10 @@ importers:
 
   packages/recipes:
     dependencies:
-      '@autoexcel/agent':
+      '@smartdock/agent':
         specifier: workspace:*
         version: link:../agent
-      '@autoexcel/commands':
+      '@smartdock/commands':
         specifier: workspace:*
         version: link:../commands
       zod:

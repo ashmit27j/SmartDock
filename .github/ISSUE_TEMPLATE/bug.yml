@@ -1,0 +1,28 @@
+name: Something broke
+description: A request, tool or button didn't do what you expected.
+labels: [bug, beta]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you ask for, and what happened?
+      description: The words you typed or said, and what Smart Dock did instead. Please don't paste workbook data you can't share.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Smart Dock and Excel version
+      description: Settings → About shows the Smart Dock version; the pill's status dot shows the Excel version.
+      placeholder: Smart Dock 0.2.0 · Excel 2016
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      options:
+        [
+          Built-in tool (no model),
+          Local (Ollama / LM Studio / llama.cpp),
+          Free cloud tier,
+          My own API key,
+        ]

@@ -107,7 +107,7 @@ function languageModel(m: ResolvedModel, makeFetch: SecretFetch): LanguageModel 
     name: m.provider,
     baseURL: m.baseUrl,
     fetch: f,
-    headers: m.provider === "openrouter" ? { "X-Title": "AutoExcel" } : undefined,
+    headers: m.provider === "openrouter" ? { "X-Title": "Smart Dock" } : undefined,
   })(m.model);
 }
 

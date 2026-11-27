@@ -1,4 +1,4 @@
-import { Button, cn } from "@autoexcel/ui";
+import { Button, cn } from "@smartdock/ui";
 import { Wrench } from "lucide-react";
 import type { Fix, Report } from "../useAgent";
 

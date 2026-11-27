@@ -1,6 +1,6 @@
 /*
- * Tailwind v4 "preset": maps the AutoExcel tokens onto Tailwind theme variables.
- * Import after `@import "tailwindcss";` and `@import "@autoexcel/ui/tokens.css";`.
+ * Tailwind v4 "preset": maps the Smart Dock tokens onto Tailwind theme variables.
+ * Import after `@import "tailwindcss";` and `@import "@smartdock/ui/tokens.css";`.
  * Utilities: bg-bg, bg-surface, bg-surface-2, border-border, text-fg, text-muted,
  * bg-accent, text-on-accent, bg-accent-subtle, text-danger, font-mono, rounded-card, …
  */

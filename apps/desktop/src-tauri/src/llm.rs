@@ -67,6 +67,9 @@ pub async fn llm_fetch(req: LlmRequest) -> Result<LlmResponse, String> {
     // A missing key is not an error here: local/custom servers often need none, and hosted
     // providers answer 401, which the UI reports as "check your API key".
     if let Some(key) = match &req.auth_secret {
+        Some(name) if secrets::is_reserved(name) => {
+            return Err("That secret can't be sent to a model endpoint.".into())
+        }
         Some(name) => secrets::read(name)?,
         None => None,
     } {

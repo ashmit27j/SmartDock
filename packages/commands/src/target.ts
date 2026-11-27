@@ -2,7 +2,7 @@
  * Where a one-click tool acts (§7.3: "runs it on the current selection"). Everything is computed
  * from the context snapshot, so a button press costs one bridge read and no model call.
  */
-import { colToNum, numToCol, type Snapshot, sheetRef, termWords } from "@autoexcel/agent";
+import { colToNum, numToCol, type Snapshot, sheetRef, termWords } from "@smartdock/agent";
 
 export class CommandError extends Error {
   constructor(message: string) {

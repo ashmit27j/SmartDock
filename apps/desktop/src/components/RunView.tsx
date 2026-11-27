@@ -1,6 +1,6 @@
-import type { TaskSpec } from "@autoexcel/agent";
-import { planRisk } from "@autoexcel/agent";
-import { Button } from "@autoexcel/ui";
+import type { TaskSpec } from "@smartdock/agent";
+import { planRisk } from "@smartdock/agent";
+import { Button } from "@smartdock/ui";
 import { AlertTriangle, CheckCircle2, HelpCircle, LoaderCircle, Undo2, Wrench } from "lucide-react";
 import type { Fix, MacroInfo, Phase } from "../useAgent";
 import {
@@ -20,7 +20,7 @@ const FRIENDLY: Record<string, string> = {
   excel_not_running: "Excel isn't running. Open a workbook and try again.",
   bridge_missing:
     "The Excel bridge isn't installed. Build it with: dotnet build bridge/ExcelBridge",
-  no_desktop: "Run inside the AutoExcel desktop app to reach Excel.",
+  no_desktop: "Run inside the Smart Dock desktop app to reach Excel.",
   no_speech: "Didn't catch that. Hold the mic (or Ctrl+Alt+Space) while you speak.",
 };
 

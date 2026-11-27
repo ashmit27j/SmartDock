@@ -17,7 +17,48 @@ export interface Snapshot {
     columns: { column: string; header: unknown; type: string; numberFormat?: string }[];
     sampleRows: unknown[][];
   };
+  /** Which Excel this is (2016, 2019, 2021 and 365 all report version 16.0; the bridge probes). */
+  excel?: ExcelInfo;
+  /** "sheets" when the target is a Google Sheet (default: Excel). */
+  app?: "excel" | "sheets";
   [k: string]: unknown;
+}
+
+export type ExcelTier = "2016" | "2019" | "2021" | "365";
+
+export interface ExcelInfo {
+  tier: ExcelTier;
+  functions?: Partial<
+    Record<
+      "textjoin" | "ifs" | "dynamicArrays" | "xlookup" | "let" | "lambda" | "textsplit",
+      boolean
+    >
+  >;
+}
+
+const TIER_RANK: Record<ExcelTier, number> = { "2016": 0, "2019": 1, "2021": 2, "365": 3 };
+
+/** Does this Excel have at least the given tier's functions? Unknown Excel counts as 2016. */
+export function excelAtLeast(snap: Pick<Snapshot, "excel"> | undefined, tier: ExcelTier): boolean {
+  const t = snap?.excel?.tier;
+  return t ? TIER_RANK[t] >= TIER_RANK[tier] : false;
+}
+
+/** One line telling the planner which functions it may use. */
+export function excelFunctionsLine(snap: Pick<Snapshot, "excel" | "app">): string {
+  if (snap.app === "sheets")
+    return "Google Sheets: XLOOKUP, FILTER, UNIQUE, SORT, SEQUENCE, LET, LAMBDA, QUERY and ARRAYFORMULA are available and arrays spill. There are no Excel tables, pivots, charts or macros here.";
+  const t = snap.excel?.tier ?? "2016";
+  switch (t) {
+    case "365":
+      return "Excel 365: every modern function is available (XLOOKUP, FILTER, UNIQUE, SORT, SEQUENCE, LET, LAMBDA, TEXTSPLIT, VSTACK). Dynamic arrays spill, so write a spilling formula in one cell.";
+    case "2021":
+      return "Excel 2021: XLOOKUP, XMATCH, FILTER, UNIQUE, SORT, SEQUENCE and LET are available; LAMBDA, TEXTSPLIT and VSTACK are NOT. Dynamic arrays spill.";
+    case "2019":
+      return "Excel 2019: TEXTJOIN, CONCAT, IFS, SWITCH, MAXIFS and MINIFS are available; XLOOKUP, FILTER, UNIQUE, SORT, SEQUENCE, LET and LAMBDA are NOT (use INDEX/MATCH, SUMIFS, COUNTIFS). No dynamic arrays: write formulas cell by cell.";
+    default:
+      return "Excel 2016: use only classic functions. XLOOKUP, FILTER, UNIQUE, SORT, SEQUENCE, LET, LAMBDA, TEXTJOIN, CONCAT, IFS, SWITCH, MAXIFS and MINIFS are NOT available (use INDEX/MATCH, SUMIFS, COUNTIFS, SUMPRODUCT, nested IF, CONCATENATE or &). No dynamic arrays: write formulas cell by cell.";
+  }
 }
 
 const catalogue = (ops: readonly OpSpec[]) => ops.map((o) => `- ${o.doc}`).join("\n");
@@ -27,7 +68,7 @@ export function buildInstructions(
   today = new Date(),
   ops: readonly OpSpec[] = OPS as unknown as OpSpec[],
 ): string {
-  return `You are AutoExcel, an expert Microsoft Excel operator. You turn a user's request into a short plan of operations that a program executes on their live workbook.
+  return `You are Smart Dock, an expert Microsoft Excel operator. You turn a user's request into a short plan of operations that a program executes on their live workbook.
 
 Reply with ONE JSON object and nothing else:
 {"summary": "<one sentence of what will happen>", "question": null, "steps": [{"op": "<operation>", "args": {...}, "why": "<short reason>"}]}
@@ -41,7 +82,7 @@ ${RULES(today)}
 
 /** Native tool-calling planning: each operation is a tool; calls are collected, not executed. */
 export function buildToolInstructions(today = new Date()): string {
-  return `You are AutoExcel, an expert Microsoft Excel operator. You turn a user's request into a short plan of operations that a program executes on their live workbook.
+  return `You are Smart Dock, an expert Microsoft Excel operator. You turn a user's request into a short plan of operations that a program executes on their live workbook.
 
 Call the operation tools, in the order they should run, once per step. Nothing runs until the user approves, so call every step now in this one reply. Also write one sentence saying what the plan will do.
 If the request is ambiguous or impossible with these tools, call ask_user with one short clarifying question instead.
@@ -63,6 +104,7 @@ const RULES = (today: Date) => `Rules:
 export function buildPrompt(request: string, snapshot: Snapshot, spec?: TaskSpec): string {
   const lines: string[] = [];
   lines.push(`Workbook: ${snapshot.workbook ?? "(none open)"}`);
+  lines.push(excelFunctionsLine(snapshot));
   if (snapshot.activeSheet) lines.push(`Active sheet: ${snapshot.activeSheet}`);
   if (snapshot.selection) lines.push(`Selection: ${snapshot.selection}`);
   if (snapshot.sheets?.length)

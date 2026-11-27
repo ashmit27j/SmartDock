@@ -1,4 +1,4 @@
-import { Button } from "@autoexcel/ui";
+import { Button } from "@smartdock/ui";
 import { Undo2 } from "lucide-react";
 import type { HistoryEntry } from "../lib/storage";
 

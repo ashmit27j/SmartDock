@@ -31,13 +31,13 @@ const MIN_SPEECH: Duration = Duration::from_millis(250);
 static RUNTIME: std::sync::OnceLock<Result<(), String>> = std::sync::OnceLock::new();
 
 /// Load our pinned `onnxruntime.dll` (ort `load-dynamic`) exactly once, by absolute path, so
-/// the older copy Windows ships in System32 is never picked up. Search order: `$AUTOEXCEL_ORT_DYLIB`,
+/// the older copy Windows ships in System32 is never picked up. Search order: `$SMARTDOCK_ORT_DYLIB`,
 /// the given directories (app resources), next to the exe, then the dev checkout.
 pub fn init_runtime(extra_dirs: &[PathBuf]) -> Result<(), String> {
     RUNTIME
         .get_or_init(|| {
             let mut candidates: Vec<PathBuf> = Vec::new();
-            if let Ok(p) = std::env::var("AUTOEXCEL_ORT_DYLIB") {
+            if let Ok(p) = std::env::var("SMARTDOCK_ORT_DYLIB") {
                 candidates.push(PathBuf::from(p));
             }
             candidates.extend(extra_dirs.iter().map(|d| d.join("onnxruntime.dll")));
@@ -51,11 +51,11 @@ pub fn init_runtime(extra_dirs: &[PathBuf]) -> Result<(), String> {
                     .join("onnxruntime.dll"),
             );
             let path = candidates.into_iter().find(|p| p.is_file()).ok_or(
-                "The speech runtime (onnxruntime.dll) is missing. Reinstall AutoExcel, or in a dev                  checkout run: node apps/desktop/scripts/fetch-onnxruntime.mjs",
+                "The speech runtime (onnxruntime.dll) is missing. Reinstall Smart Dock, or in a dev                  checkout run: node apps/desktop/scripts/fetch-onnxruntime.mjs",
             )?;
             ort::init_from(&path)
                 .map_err(|e| format!("Couldn't load the speech runtime: {e}"))?
-                .with_name("autoexcel-voice")
+                .with_name("smartdock-voice")
                 .with_telemetry(false)
                 .commit();
             log::info!("ONNX Runtime loaded from {}", path.display());
@@ -77,7 +77,7 @@ pub fn init_runtime(extra_dirs: &[PathBuf]) -> Result<(), String> {
 /// ONNX Runtime then sizes and pins its thread pool to hyper-threads that share cores.
 ///
 /// This is the Rust core only (the UI runs in WebView2's own processes), and it idles between
-/// utterances. Set `AUTOEXCEL_ALLOW_THROTTLING=1` to leave the Windows default in place.
+/// utterances. Set `SMARTDOCK_ALLOW_THROTTLING=1` to leave the Windows default in place.
 pub fn disable_power_throttling() {
     #[cfg(windows)]
     {
@@ -87,7 +87,7 @@ pub fn disable_power_throttling() {
             PROCESS_POWER_THROTTLING_STATE,
         };
 
-        if std::env::var_os("AUTOEXCEL_ALLOW_THROTTLING").is_some() {
+        if std::env::var_os("SMARTDOCK_ALLOW_THROTTLING").is_some() {
             return;
         }
         let state = PROCESS_POWER_THROTTLING_STATE {
@@ -260,7 +260,7 @@ pub struct VoiceStatus {
 impl Voice {
     pub fn new(app: AppHandle) -> Self {
         disable_power_throttling();
-        let models_dir = std::env::var("AUTOEXCEL_MODELS")
+        let models_dir = std::env::var("SMARTDOCK_MODELS")
             .map(PathBuf::from)
             .or_else(|_| app.path().app_local_data_dir().map(|d| d.join("models")))
             .unwrap_or_else(|_| PathBuf::from("models"));

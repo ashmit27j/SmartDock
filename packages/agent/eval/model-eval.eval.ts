@@ -4,9 +4,9 @@
  * snapshot plus programmatic checks on the returned plan (ops and key arguments), so it runs
  * without Excel. It goes through the real planner: router → native tools or JSON → repair.
  *
- *   pnpm --filter @autoexcel/agent eval                                   # oracle self-check
+ *   pnpm --filter @smartdock/agent eval                                   # oracle self-check
  *   $env:EVAL_PROVIDER="ollama"; $env:EVAL_MODEL="qwen3:8b"; $env:EVAL_MIN="0.65"
- *   pnpm --filter @autoexcel/agent eval
+ *   pnpm --filter @smartdock/agent eval
  *   $env:EVAL_PROVIDER="anthropic"; $env:EVAL_MODEL="claude-opus-5-5"; $env:EVAL_API_KEY="…"; $env:EVAL_MIN="0.85"
  *
  * Env: EVAL_PROVIDER (registry id or "oracle"), EVAL_MODEL, EVAL_BASE_URL (override),

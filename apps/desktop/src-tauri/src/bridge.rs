@@ -59,7 +59,7 @@ impl Bridge {
     }
 
     fn exe_path(&self) -> Option<PathBuf> {
-        if let Ok(p) = std::env::var("AUTOEXCEL_BRIDGE") {
+        if let Ok(p) = std::env::var("SMARTDOCK_BRIDGE") {
             return Some(PathBuf::from(p));
         }
         let mut candidates = Vec::new();

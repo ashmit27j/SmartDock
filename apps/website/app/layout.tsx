@@ -9,10 +9,13 @@ import { SITE_URL } from "@/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "AutoExcel — Talk to Excel", template: "%s · AutoExcel" },
+  title: {
+    default: "Smart Dock: the free AI dock for Microsoft Excel",
+    template: "%s · Smart Dock",
+  },
   description:
-    "The free, private, voice-first Excel copilot that works with any model — including ones on your own PC.",
-  openGraph: { type: "website", siteName: "AutoExcel" },
+    "Tired of manual data entry? Type or say what you need and Smart Dock does it in your live workbook, with a preview and one-click undo. Free, private, Excel 2016 and later.",
+  openGraph: { type: "website", siteName: "Smart Dock" },
 };
 
 export const viewport: Viewport = {
@@ -37,8 +40,8 @@ const mono = localFont({
   adjustFontFallback: false,
 });
 
-// White is the site default (§9); a stored choice from the toggle wins. Runs before paint.
-const themeScript = `(function(){var t;try{t=localStorage.getItem("ae-theme")}catch(e){}document.documentElement.dataset.theme=t==="dark"?"dark":"light"})()`;
+// The site follows the visitor's system theme (no toggle). Runs before paint, then tracks changes.
+const themeScript = `(function(){var m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)");function a(){document.documentElement.dataset.theme=m&&m.matches?"dark":"light"}a();if(m&&m.addEventListener)m.addEventListener("change",a)})()`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

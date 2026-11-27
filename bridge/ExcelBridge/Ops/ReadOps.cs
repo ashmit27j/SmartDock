@@ -1,9 +1,9 @@
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
-using AutoExcel.Bridge.Core;
+using SmartDock.Bridge.Core;
 using Excel = Microsoft.Office.Interop.Excel;
 
-namespace AutoExcel.Bridge.Ops;
+namespace SmartDock.Bridge.Ops;
 
 /// <summary>Read-only ops: context for the agent, range reads, error audit.</summary>
 public static class ReadOps
@@ -87,6 +87,7 @@ public static class ReadOps
         var result = new JsonObject
         {
             ["excelVersion"] = app.Version,
+            ["excel"] = ExcelFeatures.For(app),
             ["workbook"] = wb.Name,
             ["path"] = wb.FullName,
             ["activeSheet"] = (wb.ActiveSheet as Excel.Worksheet)?.Name,

@@ -4,7 +4,7 @@
  * it can't fully account for falls through to the AI, so "sort by date then colour overdue rows"
  * is never half-done by a button.
  */
-import type { Snapshot } from "@autoexcel/agent";
+import type { Snapshot } from "@smartdock/agent";
 import { matchColumn } from "./target";
 import { BUILTIN_TOOLS, type BuiltinTool, type ToolArgs } from "./tools";
 

@@ -12,14 +12,14 @@ export const metadata = {
 | You see | What to do |
 | --- | --- |
 | **Press Esc in Excel first** | Excel is editing a cell. Press <kbd>Esc</kbd> or <kbd>Enter</kbd> in Excel and try again. |
-| **Excel is busy** / **didn't respond in time** | A dialog is open in Excel (Save As, Format Cells…) or a long calculation is running. Close the dialog and try again. AutoExcel restarts its Excel connection by itself. |
+| **Excel is busy** / **didn't respond in time** | A dialog is open in Excel (Save As, Format Cells…) or a long calculation is running. Close the dialog and try again. Smart Dock restarts its Excel connection by itself. |
 | **Excel isn't running** | Open Excel with a workbook. The status dot is grey until it finds one. |
 | **No workbook is open** | The status dot is amber: open or create a workbook. |
 | **The sheet is protected** | Unprotect it (Review → Unprotect Sheet, or the `unprotect` command) and try again. |
 | **…has more than 250,000 cells** | Very large changes can't be journaled cell by cell. Run `checkpoint` first so there's a way back, or select a smaller range. |
 | The pill isn't next to Excel | It docks to the Excel window in front. Drag it anywhere — it remembers the spot relative to Excel. |
 
-AutoExcel talks to the Excel that's already open (COM). It never opens a hidden copy of your
+Smart Dock talks to the Excel that's already open (COM). It never opens a hidden copy of your
 file. With several Excel windows, it acts on the active workbook; a plan stays tied to the
 workbook it was made for.
 
@@ -30,7 +30,7 @@ workbook it was made for.
 | **No model is set up** | Settings → Models: pick a planner. |
 | Ollama shows **not running** | Start Ollama (it runs in the tray) and check `http://localhost:11434` opens in a browser. |
 | **401 / invalid key** | Paste the key again in the provider's card and press Test connection. |
-| **Rate limited (429)** | Free tiers have per-minute limits. Add a second model to the fallback chain; AutoExcel tries it automatically. |
+| **Rate limited (429)** | Free tiers have per-minute limits. Add a second model to the fallback chain; Smart Dock tries it automatically. |
 | **Budget used up** | This month's estimated spend reached your cap. Raise it, or add a local or `:free` model to the chain. |
 | **Local-only mode is on** | Cloud models are skipped by design. Turn it off in Settings → Privacy, or pick a local model. |
 | Plans are poor with a small model | Try the next size up (see [Models](/models)), or set Tool calling to "JSON in prompt" in Settings → Models. |
@@ -41,23 +41,23 @@ workbook it was made for.
   Hold the mic button instead.
 - **“Speech model not installed”:** Settings → Voice → Download (about 670 MB, once).
 - **Wrong microphone:** pick it in Settings → Voice.
-- **Column names come out wrong:** AutoExcel snaps words to the real headers of the active sheet;
+- **Column names come out wrong:** Smart Dock snaps words to the real headers of the active sheet;
   saying the header as written (“Q3 revenue”) works best.
 
 ## Install and updates
 
-- **SmartScreen warning:** release builds are code-signed. If you built AutoExcel yourself, the
+- **SmartScreen warning:** release builds are code-signed. If you built Smart Dock yourself, the
   build is unsigned and SmartScreen asks once.
-- **“Install in app” does nothing:** AutoExcel isn't installed, or was moved. Start it once and
-  try again, or import the `.aetoolbar` file instead.
-- **Uninstall:** Windows Settings → Apps → AutoExcel. The uninstaller closes AutoExcel and its
+- **“Install in app” does nothing:** Smart Dock isn't installed, or was moved. Start it once and
+  try again, or import the `.sdtoolbar` file instead.
+- **Uninstall:** Windows Settings → Apps → Smart Dock. The uninstaller closes Smart Dock and its
   Excel bridge first; tick “Delete app data” to remove settings and history too. API keys stay in
-  Windows Credential Manager (entries starting with `autoexcel`) until you remove them.
+  Windows Credential Manager (entries starting with `smartdock`) until you remove them.
 
 ## Crash reports
 
-If something breaks, AutoExcel saves a short report (error, stack, app and Windows version — no
-workbook data) in `%LOCALAPPDATA%\dev.autoexcel.desktop\logs\crashes`. It's only sent if you turned
+If something breaks, Smart Dock saves a short report (error, stack, app and Windows version — no
+workbook data) in `%LOCALAPPDATA%\dev.smartdock.desktop\logs\crashes`. It's only sent if you turned
 on **Send crash reports** in Settings → About.
 
 </div>

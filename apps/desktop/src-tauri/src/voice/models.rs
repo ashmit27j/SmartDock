@@ -122,7 +122,7 @@ pub async fn download(
     cancelled: impl Fn() -> bool,
 ) -> Result<(), String> {
     let client = reqwest::Client::builder()
-        .user_agent("AutoExcel-model-downloader")
+        .user_agent("SmartDock-model-downloader")
         .build()
         .map_err(|e| e.to_string())?;
     let total = spec.total_size();

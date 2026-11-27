@@ -20,7 +20,7 @@ const targets = await (await fetch("http://127.0.0.1:9333/json")).json();
 const page = targets.find(
   (t) => t.type === "page" && /tauri\.localhost|localhost:1420/.test(t.url),
 );
-if (!page) throw new Error("AutoExcel webview not found on port 9333");
+if (!page) throw new Error("Smart Dock webview not found on port 9333");
 
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener("open", r, { once: true }));
@@ -91,7 +91,7 @@ try {
 
   // Type the request into the pill and submit.
   await evaluate(`(() => {
-    const input = document.querySelector('input[aria-label="Request for AutoExcel"]');
+    const input = document.querySelector('input[aria-label="Request for Smart Dock"]');
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ${JSON.stringify(REQUEST)});
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.form.requestSubmit();

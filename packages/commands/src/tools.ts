@@ -4,7 +4,8 @@
  * judgement (explain a formula, build a lookup, pivot from a sentence) hand a focused prompt to
  * the AI instead.
  */
-import type { Snapshot } from "@autoexcel/agent";
+import type { Snapshot } from "@smartdock/agent";
+import { FINANCE_TOOLS } from "./finance";
 import {
   besideData,
   CommandError,
@@ -22,6 +23,8 @@ export type ToolCategory =
   | "analyse"
   | "format"
   | "workbook"
+  | "finance"
+  | "quant"
   | "automation";
 
 export const CATEGORY_LABEL: Record<ToolCategory, string> = {
@@ -31,6 +34,8 @@ export const CATEGORY_LABEL: Record<ToolCategory, string> = {
   analyse: "Analyse",
   format: "Format",
   workbook: "Workbook",
+  finance: "Finance & models",
+  quant: "Quant & stats",
   automation: "Automation",
 };
 
@@ -60,7 +65,11 @@ export type ToolAction =
   | { kind: "explain" }
   | { kind: "checkpoint" }
   | { kind: "macroWriter" }
-  | { kind: "runMacro" };
+  | { kind: "runMacro" }
+  /** Refresh all data on a timer, or stop it ("refresh every 15", "stop refreshing"). */
+  | { kind: "scheduleRefresh" }
+  /** Start/stop recording the tools and requests you run into a chain button. */
+  | { kind: "record" };
 
 export interface ArgSlots {
   /** How many columns may be named. */
@@ -1076,7 +1085,7 @@ export const BUILTIN_TOOLS: BuiltinTool[] = [
     icon: "file-spreadsheet",
     aliases: ["export csv", "export to csv", "save as csv"],
     usage: "export csv",
-    description: "Save the sheet as UTF-8 CSV in Documents\\AutoExcel\\Exports.",
+    description: "Save the sheet as UTF-8 CSV in Documents\\Smart Dock\\Exports.",
     action: {
       kind: "plan",
       build: (snap) =>
@@ -1090,7 +1099,7 @@ export const BUILTIN_TOOLS: BuiltinTool[] = [
     icon: "file-text",
     aliases: ["export pdf", "export to pdf", "save as pdf", "pdf"],
     usage: "export pdf",
-    description: "Save the sheet as PDF in Documents\\AutoExcel\\Exports.",
+    description: "Save the sheet as PDF in Documents\\Smart Dock\\Exports.",
     action: {
       kind: "plan",
       build: (snap) =>
@@ -1098,7 +1107,21 @@ export const BUILTIN_TOOLS: BuiltinTool[] = [
     },
   },
 
+  ...FINANCE_TOOLS,
+
   // ---------- Automation ----------
+  {
+    id: "record-steps",
+    name: "Record Steps → Button",
+    category: "automation",
+    icon: "circle-dot",
+    aliases: ["start recording", "record steps", "stop recording"],
+    usage: "start recording … stop recording [as <name>]",
+    accepts: { text: true },
+    description:
+      "Run tools and requests as usual; when you stop, they become one chain button you can replay.",
+    action: { kind: "record" },
+  },
   {
     id: "macro-writer",
     name: "Macro Writer",

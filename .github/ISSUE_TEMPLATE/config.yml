@@ -1,0 +1,2 @@
+# The app's "Send feedback" opens a prefilled blank issue, so blank issues stay enabled.
+blank_issues_enabled: true

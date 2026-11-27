@@ -1,4 +1,4 @@
-import type { Snapshot } from "@autoexcel/agent";
+import type { Snapshot } from "@smartdock/agent";
 import { describe, expect, it } from "vitest";
 import {
   BUILTIN_TOOLS,
@@ -171,6 +171,10 @@ describe("tool plans", () => {
       "combine-files": "C:\\data",
       "safe-import": "C:\\data\\a.csv",
       sort: "amount",
+      scale: "1000",
+      "npv-irr": "Amount DueDate",
+      regression: "Amount ID",
+      correlation: "Amount ID",
     };
     for (const tool of BUILTIN_TOOLS) {
       if (tool.action.kind !== "plan") continue;
@@ -178,6 +182,39 @@ describe("tool plans", () => {
       expect(cmd?.tool.id, tool.id).toBe(tool.id);
       const p = buildToolPlan(tool, cmd!.args, snap);
       expect(p.steps.length, tool.id).toBeGreaterThan(0);
+    }
+  });
+
+  it("finance tools build live, version-safe formulas", () => {
+    const snap = { ...SNAP, selection: "Invoices!D2:D200" };
+    const irr = plan("irr Amount", snap);
+    expect(JSON.stringify(irr.steps)).toContain("=IRR($D$2:$D$200)");
+    const npv = plan("npv 8% Amount", snap);
+    expect(JSON.stringify(npv.steps)).toContain("=D2+NPV(0.08,D3:D200)");
+    const vol = plan("rolling vol 20 Amount daily", snap);
+    expect(JSON.stringify(vol.steps)).toContain("=STDEV.S(D2:D21)*SQRT(252)");
+    expect(vol.steps.find((s) => s.op === "write.formula")?.args.range).toBe("Invoices!G21:G200");
+    const corr = plan("correlation Amount ID", snap);
+    expect(corr.steps[0]?.op).toBe("structure.addSheet");
+    expect(JSON.stringify(corr.steps)).toContain(
+      "CORREL(Invoices!$D$2:$D$200,Invoices!$A$2:$A$200)",
+    );
+    const loan = plan("amortization 250000 6.5% 30 years", snap);
+    expect(JSON.stringify(loan.steps)).toContain("=PMT(B2/B4,B3*B4,-B1)");
+    expect(loan.summary).toContain("360 payments");
+    // Nothing from Excel 2019+ in the deterministic templates: they must run on 2016.
+    const all = BUILTIN_TOOLS.filter(
+      (t) => t.action.kind === "plan" && ["finance", "quant"].includes(t.category),
+    );
+    for (const t of all) {
+      const cmd = parseCommand(
+        `${t.aliases[0]} ${t.id === "scale" ? "1000" : t.id === "npv-irr" ? "Amount DueDate" : t.id === "regression" || t.id === "correlation" ? "Amount ID" : ""}`,
+        snap,
+      );
+      const text = JSON.stringify(buildToolPlan(t, cmd!.args, snap).steps);
+      expect(text, t.id).not.toMatch(
+        /XLOOKUP|FILTER\(|UNIQUE\(|SEQUENCE\(|LET\(|LAMBDA|TEXTJOIN|[^A-Z]IFS\(|MAXIFS|SWITCH\(/,
+      );
     }
   });
 

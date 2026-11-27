@@ -7,7 +7,14 @@ import type { TaskSpec } from "./composer";
 import type { Llm } from "./llm";
 import { OPS, type OpSpec } from "./ops";
 
-export type ToolGroup = "format" | "write" | "structure" | "data" | "analysis" | "workbook";
+export type ToolGroup =
+  | "format"
+  | "write"
+  | "structure"
+  | "data"
+  | "analysis"
+  | "workbook"
+  | "model";
 
 export const GROUPS: Record<ToolGroup, { label: string; ops: readonly string[] }> = {
   format: {
@@ -91,6 +98,27 @@ export const GROUPS: Record<ToolGroup, { label: string; ops: readonly string[] }
       "structure.appendSheets",
       "export.csv",
       "export.pdf",
+      "workbook.refreshAll",
+      "workbook.contents",
+    ],
+  },
+  model: {
+    label:
+      "financial modelling: sensitivity/data tables, goal seek, model audit, tracing precedents, colour-coding inputs, IFERROR/ROUND wrapping, $ anchoring, scaling to thousands/millions, flipping signs, named ranges, unpivot",
+    ops: [
+      "analysis.dataTable",
+      "analysis.goalSeek",
+      "audit.model",
+      "audit.trace",
+      "format.colorCode",
+      "formula.wrap",
+      "formula.anchor",
+      "write.scale",
+      "names.fromHeaders",
+      "structure.unpivot",
+      "write.values",
+      "write.formula",
+      "format.numberFormat",
     ],
   },
 };
@@ -106,7 +134,9 @@ const KEYWORDS: Record<ToolGroup, RegExp> = {
   analysis:
     /\b(summar(y|ise|ize)|stats|statistics|pivot|chart|graph|plot|compare|differences?|diff|data bars?|top \d+|bottom \d+|top ten|biggest|largest|smallest)\b/i,
   workbook:
-    /\b(health|check (the|my) (workbook|file)|performance|slow|external links?|unhide|hidden|protect|unprotect|import|csv|combine (files|csvs?)|folder|append sheets|stack sheets|export|pdf)\b/i,
+    /\b(health|check (the|my) (workbook|file)|performance|slow|external links?|unhide|hidden|protect|unprotect|import|csv|combine (files|csvs?)|folder|append sheets|stack sheets|export|pdf|refresh|contents|index sheet)\b/i,
+  model:
+    /\b(sensitivity|data table|what[- ]if|goal ?seek|break[- ]?even|audit|hard[- ]?cod(e|ed|es)|inconsistent|circular|precedents?|dependents?|trace|colou?r[- ]code|inputs? (in )?blue|iferror|ifna|round(ing)?|anchor|absolute|relative refs?|in (thousands|millions|billions)|flip (the )?signs?|negate|named ranges?|names from|unpivot|wide to long|melt|npv|irr|xirr|xnpv|wacc|dcf|cagr|returns|volatility|sharpe|drawdown|correlation|covariance|regression|beta|amorti[sz]ation|loan|black[- ]scholes|option price)\b/i,
 };
 
 export interface Route {

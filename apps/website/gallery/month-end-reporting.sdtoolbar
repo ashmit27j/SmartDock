@@ -1,5 +1,5 @@
 {
-  "format": "autoexcel-toolbar",
+  "format": "smartdock-toolbar",
   "version": 1,
   "name": "Month-end reporting",
   "description": "Tidy an export, total it, and turn it into a report you can send.",

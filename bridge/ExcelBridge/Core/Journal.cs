@@ -1,12 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace AutoExcel.Bridge.Core;
+namespace SmartDock.Bridge.Core;
 
 /// <summary>
 /// AI Undo journal. A run groups the ops of one agent action; each op records inverse
 /// entries (plain JSON data) captured *before* it mutates the workbook. Undo replays a run's
-/// inverses in reverse order. Runs persist to %LOCALAPPDATA%\AutoExcel\journal so undo
+/// inverses in reverse order. Runs persist to %LOCALAPPDATA%\Smart Dock\journal so undo
 /// survives a bridge restart (Excel's own undo stack is wiped by automation).
 /// </summary>
 public sealed class Journal
@@ -30,7 +30,7 @@ public sealed class Journal
     public Journal(string? dir = null)
     {
         _dir = dir ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AutoExcel", "journal");
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Smart Dock", "journal");
         Directory.CreateDirectory(_dir);
         foreach (var file in Directory.EnumerateFiles(_dir, "*.json"))
         {
@@ -77,6 +77,30 @@ public sealed class Journal
     }
 
     public IEnumerable<Run> List() => _runs.Values.OrderByDescending(r => r.Created);
+
+    private readonly Dictionary<string, int> _missing = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Undo history lives until its workbook closes. A workbook absent from two status checks in a
+    /// row (~10 s apart, so a slow Excel start or a rename-on-save doesn't count) loses its runs,
+    /// files included. Runs for workbooks that are still open survive app and bridge restarts.
+    /// </summary>
+    public void ForgetClosed(IReadOnlyCollection<string> openWorkbooks)
+    {
+        var open = new HashSet<string>(openWorkbooks, StringComparer.OrdinalIgnoreCase);
+        foreach (var wb in _runs.Values.Select(r => r.Workbook).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
+        {
+            if (open.Contains(wb)) { _missing.Remove(wb); continue; }
+            _missing[wb] = _missing.GetValueOrDefault(wb) + 1;
+            if (_missing[wb] < 2) continue;
+            _missing.Remove(wb);
+            foreach (var run in _runs.Values.Where(r => string.Equals(r.Workbook, wb, StringComparison.OrdinalIgnoreCase)).ToList())
+            {
+                _runs.Remove(run.Id);
+                try { File.Delete(Path.Combine(_dir, run.Id + ".json")); } catch { }
+            }
+        }
+    }
 
     private void Save(Run run) =>
         File.WriteAllText(Path.Combine(_dir, run.Id + ".json"), JsonSerializer.Serialize(run, Json));

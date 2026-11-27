@@ -40,7 +40,7 @@ const pkg = Buffer.from(await res.arrayBuffer());
 if (sha256(pkg) !== PKG_SHA256)
   throw new Error("ONNX Runtime package checksum mismatch — aborting.");
 
-const work = mkdtempSync(join(tmpdir(), "autoexcel-ort-"));
+const work = mkdtempSync(join(tmpdir(), "smartdock-ort-"));
 try {
   const pkgPath = join(work, "ort.zip");
   writeFileSync(pkgPath, pkg);

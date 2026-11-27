@@ -21,8 +21,8 @@ import {
   summarize,
   type ToolMode,
   type UsageEntry,
-} from "@autoexcel/agent";
-import { Button, cn } from "@autoexcel/ui";
+} from "@smartdock/agent";
+import { Button, cn } from "@smartdock/ui";
 import {
   ArrowDown,
   ArrowUp,

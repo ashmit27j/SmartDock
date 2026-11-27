@@ -2,13 +2,54 @@ import { PageHead } from "@/components/Page";
 
 export const metadata = {
   title: "Changelog",
-  description: "What's new in AutoExcel.",
+  description: "What's new in Smart Dock.",
 };
 
 <PageHead eyebrow="Changelog" title="What's new" />
 
 <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
 <div className="prose-ae">
+
+## 0.2.0 — beta
+
+### Finance & quant pack
+
+- **Model hygiene:** colour-code inputs/formulas/links, model audit (hard-codes inside formulas,
+  formulas that break their row or column pattern, circular references), trace precedents and
+  dependents across sheets, wrap in IFERROR or ROUND, lock references ($) in bulk, flip signs,
+  scale by 1,000 or 1,000,000, named ranges from headers, a Contents sheet.
+- **Valuation & analysis:** NPV, IRR, XIRR, XNPV; sensitivity data tables; Goal Seek; a DCF
+  scaffold; loan amortisation schedules; Refresh All and Scheduled Refresh.
+- **Quant & stats:** returns and log returns, rolling volatility/average/sum, drawdown, z-scores,
+  descriptive statistics (skew, kurtosis, Sharpe), correlation and covariance matrices,
+  regression (beta, alpha, R², t-stat), histograms, a Black-Scholes pricer with Greeks, Monte Carlo.
+- **Formats:** financial (brackets for negatives), thousands, millions, billions, multiples (8.5x), bps.
+- **Unpivot** (wide → long) and **Record Steps → Button**.
+
+### Google Sheets (beta)
+
+- Connect a Google account in Settings, paste a sheet link, and type or say requests as usual.
+  Writing, formulas, formatting, cleaning, sorting, colour coding and unpivot work there, with undo
+  for the session. Pivots, charts, tables and macros stay Excel-only for now.
+
+### Works with your Excel
+
+- Smart Dock now checks which functions your Excel has. On 2016 it writes INDEX/MATCH and
+  SUMIFS; on 2019 it adds TEXTJOIN and IFS; on 2021 and 365 it can use XLOOKUP, LET and dynamic
+  arrays. Every built-in template uses only functions Excel 2016 has.
+
+### Privacy
+
+- Request history is now **off by default**; choose it in setup or Settings. Only your toolbars,
+  buttons and settings are always saved.
+- Undo history lasts until you close the workbook (it survives restarts while it's open).
+
+### Also
+
+- The pill keeps only what you use while working; the theme moved to Settings (Match Windows,
+  Light, Dark).
+- **Send feedback** in Settings opens a prefilled GitHub issue (your text and app/Excel version only).
+- New name: **Smart Dock**. MIT licence.
 
 ## 0.1.0 — pre-release
 
@@ -22,7 +63,7 @@ Everything below ships in the first public build.
   **schema-only** (structure and five sample rows) and **private columns** (values masked before
   sending).
 - Signed NSIS installer that bundles the Excel bridge, per-user install, in-app updates, winget.
-  Uninstalling closes AutoExcel and its bridge and removes the `autoexcel://` link handler.
+  Uninstalling closes Smart Dock and its bridge and removes the `smartdock://` link handler.
 - Settings, toolbars and history move to a settings file in your profile.
 - Crash reports, saved locally and sent only if you opt in.
 
@@ -32,7 +73,7 @@ Everything below ships in the first public build.
   tools with no model call.
 - Toolbars you arrange yourself, chosen by workbook name, with five button types: built-in tool,
   AI prompt with variables, macro, key sequence and chain.
-- Packs as `.aetoolbar` files and `autoexcel://install` links.
+- Packs as `.sdtoolbar` files and `smartdock://install` links.
 - Safe Import (lossless CSV), Combine Files, Compare Sheets, Health Check, Performance Doctor,
   Explain / Fix formulas, Pivot and Chart from a sentence, Macro Writer and dozens more.
 

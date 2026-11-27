@@ -1,4 +1,4 @@
-import { BUILTIN_TOOLS, CATEGORY_LABEL, searchTools, type ToolCategory } from "@autoexcel/commands";
+import { BUILTIN_TOOLS, CATEGORY_LABEL, searchTools, type ToolCategory } from "@smartdock/commands";
 import {
   addButton,
   addToolbar,
@@ -21,8 +21,8 @@ import {
   TOOL_PREFIX,
   toolbarFor,
   updateToolbar,
-} from "@autoexcel/recipes";
-import { Button, cn, IconButton } from "@autoexcel/ui";
+} from "@smartdock/recipes";
+import { Button, cn, IconButton } from "@smartdock/ui";
 import {
   ChevronDown,
   ChevronUp,
@@ -487,7 +487,7 @@ function PacksTab({
   const doExport = async () => {
     try {
       const p = pack();
-      const path = await shell.saveExport(`${p.name}.aetoolbar`, serializePack(p));
+      const path = await shell.saveExport(`${p.name}.sdtoolbar`, serializePack(p));
       setSaved(path);
       setMsg(null);
     } catch (e) {
@@ -498,7 +498,7 @@ function PacksTab({
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(packLink(pack()));
-      setMsg("Install link copied. Anyone with AutoExcel can open it to install this toolbar.");
+      setMsg("Install link copied. Anyone with Smart Dock can open it to install this toolbar.");
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     }
@@ -518,7 +518,7 @@ function PacksTab({
       const r = parseDeepLink(link.trim());
       if (r && "pack" in r) onInstall(r.pack, "an install link");
       else if (r) setMsg("Links to a web address install when opened from the browser or gallery.");
-      else setMsg("That isn't an autoexcel://install link.");
+      else setMsg("That isn't an smartdock://install link.");
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     }
@@ -551,7 +551,7 @@ function PacksTab({
         </h4>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" onClick={() => void doExport()}>
-            <Upload className="size-3.5" aria-hidden /> Export .aetoolbar
+            <Upload className="size-3.5" aria-hidden /> Export .sdtoolbar
           </Button>
           <Button size="sm" variant="secondary" onClick={() => void copyLink()}>
             <Copy className="size-3.5" aria-hidden /> Copy install link
@@ -571,11 +571,11 @@ function PacksTab({
       <section aria-label="Import" className="space-y-2">
         <h4 className="text-[11px] font-medium uppercase tracking-wide text-muted">Import</h4>
         <label htmlFor={fileId} className="text-xs text-fg">
-          A .aetoolbar file:{" "}
+          A .sdtoolbar file:{" "}
           <input
             id={fileId}
             type="file"
-            accept=".aetoolbar,.json,application/json"
+            accept=".sdtoolbar,.json,application/json"
             onChange={(e) => void importFile(e.target.files?.[0])}
             className="text-xs"
           />
@@ -584,7 +584,7 @@ function PacksTab({
           <input
             value={link}
             onChange={(e) => setLink(e.target.value)}
-            placeholder="or paste an autoexcel://install link"
+            placeholder="or paste an smartdock://install link"
             aria-label="Install link"
             className={cn(input, "flex-1")}
           />

@@ -8,7 +8,7 @@ import { REPO_URL, WINGET_ID } from "@/site";
 export const metadata: Metadata = {
   title: "Download",
   description:
-    "Download AutoExcel for Windows 10 and 11. Signed installer, winget, checksums and release notes.",
+    "Download Smart Dock for Windows 10 and 11. Signed installer, winget, checksums and release notes.",
 };
 
 // Rebuilt hourly so a new GitHub release shows up without a redeploy.
@@ -30,7 +30,7 @@ export default async function Download() {
     <>
       <PageHead
         eyebrow="Download"
-        title="AutoExcel for Windows"
+        title="Smart Dock for Windows"
         lead="Free. Installs for your user only — no admin rights, no account. Updates itself when a new version is out (you can turn that off)."
       />
       <Section id="get">
@@ -122,12 +122,12 @@ export default async function Download() {
         <div className="prose-ae">
           <p>
             Check a download in PowerShell with{" "}
-            <code>Get-FileHash .\AutoExcel_x64-setup.exe -Algorithm SHA256</code> and compare it to
+            <code>Get-FileHash .\SmartDock_x64-setup.exe -Algorithm SHA256</code> and compare it to
             the checksum above. Release builds are Authenticode-signed; right-click → Properties →
             Digital Signatures shows the signer.
           </p>
           <p>
-            Uninstall from Windows Settings → Apps. The uninstaller closes AutoExcel and its Excel
+            Uninstall from Windows Settings → Apps. The uninstaller closes Smart Dock and its Excel
             bridge first; tick “Delete app data” to remove settings and history too.
           </p>
         </div>

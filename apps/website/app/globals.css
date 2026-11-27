@@ -1,6 +1,6 @@
 @import "tailwindcss";
-@import "@autoexcel/ui/tokens.css";
-@import "@autoexcel/ui/theme.css";
+@import "@smartdock/ui/tokens.css";
+@import "@smartdock/ui/theme.css";
 
 @source "../../../packages/ui/src";
 
@@ -132,4 +132,342 @@ html {
   border-bottom-width: 2px;
   border-radius: 4px;
   padding: 0 0.35em;
+}
+
+/* ───────────────────────── Motion & atmosphere (home page) ─────────────────────────
+ * Pointer-driven effects read --mx/--my (set by <PointerFx/>, in px relative to the element).
+ * Everything here is decorative and switches off under prefers-reduced-motion.
+ */
+
+/* Green light that bleeds through glass surfaces: slow-drifting blurred blobs. */
+.bleed {
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 120%;
+  pointer-events: none;
+  filter: blur(80px) saturate(1.2);
+  opacity: 0.55;
+}
+[data-theme="dark"] .bleed {
+  opacity: 0.45;
+}
+.bleed > span {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 50%, var(--ae-accent) 0%, transparent 65%);
+  animation: drift 22s var(--ae-ease) infinite alternate;
+}
+.bleed > span:nth-child(1) {
+  width: 46vw;
+  height: 46vw;
+  left: 4%;
+  top: 4%;
+  opacity: 0.35;
+}
+.bleed > span:nth-child(2) {
+  width: 34vw;
+  height: 34vw;
+  right: 2%;
+  top: 18%;
+  opacity: 0.28;
+  background: radial-gradient(circle, #33c481 0%, transparent 65%);
+  animation-duration: 28s;
+  animation-delay: -6s;
+}
+.bleed > span:nth-child(3) {
+  width: 28vw;
+  height: 28vw;
+  left: 38%;
+  top: 46%;
+  opacity: 0.22;
+  background: radial-gradient(circle, #185c37 0%, transparent 70%);
+  animation-duration: 34s;
+  animation-delay: -12s;
+}
+@keyframes drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6vw, 3vh, 0) scale(1.12);
+  }
+  100% {
+    transform: translate3d(-4vw, -2vh, 0) scale(0.94);
+  }
+}
+
+/* Cursor spotlight over the spreadsheet grid: the grid lights up green near the pointer. */
+.spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--ae-accent) 55%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--ae-accent) 55%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 96px 28px;
+  mask-image: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, -400px),
+    black,
+    transparent 70%
+  );
+  opacity: 0.5;
+  transition: opacity 400ms var(--ae-ease);
+}
+.spotlight-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    520px circle at var(--mx, 50%) var(--my, -400px),
+    color-mix(in srgb, var(--ae-accent) 16%, transparent),
+    transparent 70%
+  );
+}
+
+/* Glass card: frosted surface that the green bleed shows through, with a border that lights up
+ * where the pointer is. */
+.glass {
+  position: relative;
+  background: color-mix(in srgb, var(--ae-surface-2) 72%, transparent);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border: 1px solid color-mix(in srgb, var(--ae-border) 80%, transparent);
+  border-radius: var(--ae-radius-card);
+  isolation: isolate;
+}
+.glow-card {
+  position: relative;
+  isolation: isolate;
+  transition:
+    transform 300ms var(--ae-ease),
+    box-shadow 300ms var(--ae-ease);
+}
+.glow-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    240px circle at var(--mx, -999px) var(--my, -999px),
+    var(--ae-accent),
+    transparent 60%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 300ms var(--ae-ease);
+  pointer-events: none;
+  z-index: 1;
+}
+.glow-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    320px circle at var(--mx, -999px) var(--my, -999px),
+    color-mix(in srgb, var(--ae-accent) 10%, transparent),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 300ms var(--ae-ease);
+  pointer-events: none;
+  z-index: -1;
+}
+.glow-card:hover::before,
+.glow-card:hover::after,
+.glow-card:focus-within::before {
+  opacity: 1;
+}
+.glow-card:hover {
+  transform: translateY(-2px);
+}
+
+/* Words blur in one after another (hero headline). --i is the word index. */
+.blur-word {
+  display: inline-block;
+  animation: blur-in 900ms var(--ae-ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+}
+/* Same entrance for blocks (keeps the element's own display, e.g. flex). */
+.fade-up {
+  animation: blur-in 900ms var(--ae-ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+}
+@keyframes blur-in {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+/* Rotating phrase: the outgoing phrase blurs up, the next one rises in. */
+/* The rotating phrase owns its line: two lines tall on phones, one from sm up, so the page
+ * never jumps as phrases change length. */
+.rotator {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  min-height: 2.12em;
+}
+.rotator > span {
+  grid-area: 1 / 1;
+}
+@media (min-width: 640px) {
+  .rotator {
+    min-height: 1.06em;
+  }
+  .rotator > span {
+    white-space: nowrap;
+  }
+}
+.rot-in {
+  animation: rot-in 600ms var(--ae-ease) 180ms both;
+}
+.rot-out {
+  animation: rot-out 260ms ease-in both;
+}
+@keyframes rot-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(0.5em);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+@keyframes rot-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(-0.5em);
+  }
+}
+.text-shine {
+  background: linear-gradient(
+    100deg,
+    var(--ae-accent-strong) 20%,
+    #33c481 45%,
+    var(--ae-accent) 55%,
+    var(--ae-accent-strong) 80%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 6s linear infinite;
+}
+[data-theme="dark"] .text-shine {
+  background-image: linear-gradient(100deg, #21a366 20%, #8ee6b6 45%, #33c481 55%, #21a366 80%);
+}
+@keyframes shine {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+/* Scroll reveal, CSS only where supported (scroll-driven animations); visible otherwise. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(28px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+/* Endless command ticker; pauses on hover. */
+.marquee {
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 60s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Plan steps of the try-it toolbar appear one by one. */
+.step-in {
+  animation: blur-in 500ms var(--ae-ease) both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--ae-accent);
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bleed > span,
+  .blur-word,
+  .fade-up,
+  .rot-in,
+  .rot-out,
+  .text-shine,
+  .reveal,
+  .marquee-track,
+  .step-in,
+  .caret::after {
+    animation: none !important;
+  }
+  .glow-card:hover {
+    transform: none;
+  }
+  .spotlight,
+  .spotlight-glow {
+    display: none;
+  }
 }

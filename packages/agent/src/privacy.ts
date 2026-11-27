@@ -90,7 +90,7 @@ export class PrivacyError extends Error {
 export function assertAllowedUrl(p: PrivacySettings, url: string): void {
   if (p.localOnly && !isLoopbackUrl(url))
     throw new PrivacyError(
-      `Local-only mode is on, so AutoExcel won't contact ${safeHost(url)}. Turn it off in Settings → Privacy to use cloud models.`,
+      `Local-only mode is on, so Smart Dock won't contact ${safeHost(url)}. Turn it off in Settings → Privacy to use cloud models.`,
     );
 }
 
@@ -160,4 +160,6 @@ const KNOWN_KEYS = new Set([
   "tables",
   "names",
   "preview",
+  "excel",
+  "app",
 ]);

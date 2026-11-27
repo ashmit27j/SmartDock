@@ -1,5 +1,5 @@
 {
-  "name": "@autoexcel/desktop",
+  "name": "@smartdock/desktop",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,10 +12,10 @@
     "release": "node scripts/fetch-onnxruntime.mjs && node scripts/stage-bridge.mjs && tauri build --config src-tauri/tauri.release.conf.json"
   },
   "dependencies": {
-    "@autoexcel/agent": "workspace:*",
-    "@autoexcel/commands": "workspace:*",
-    "@autoexcel/recipes": "workspace:*",
-    "@autoexcel/ui": "workspace:*",
+    "@smartdock/agent": "workspace:*",
+    "@smartdock/commands": "workspace:*",
+    "@smartdock/recipes": "workspace:*",
+    "@smartdock/ui": "workspace:*",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@tauri-apps/api": "^2.12.5",

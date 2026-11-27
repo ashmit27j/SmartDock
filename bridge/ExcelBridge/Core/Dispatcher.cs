@@ -1,9 +1,9 @@
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
-using AutoExcel.Bridge.Ops;
+using SmartDock.Bridge.Ops;
 using Excel = Microsoft.Office.Interop.Excel;
 
-namespace AutoExcel.Bridge.Core;
+namespace SmartDock.Bridge.Core;
 
 /// <summary>
 /// Routes JSON-RPC methods. Every Excel call runs on the STA worker. Mutating ops journal
@@ -102,12 +102,20 @@ public sealed class Dispatcher(Journal journal)
     private JsonNode Status()
     {
         var app = ExcelLocator.Find();
-        if (app is null) return new JsonObject { ["excel"] = "not_running" };
+        if (app is null)
+        {
+            journal.ForgetClosed([]);
+            return new JsonObject { ["excel"] = "not_running" };
+        }
         _app = app;
+        var open = new List<string>();
+        foreach (Excel.Workbook w in app.Workbooks) open.Add(w.Name);
+        journal.ForgetClosed(open);
         return new JsonObject
         {
             ["excel"] = "running",
             ["version"] = app.Version,
+            ["features"] = ExcelFeatures.For(app),
             ["workbook"] = app.ActiveWorkbook?.Name,
             ["hwnd"] = app.Hwnd,
         };

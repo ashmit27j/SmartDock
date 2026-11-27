@@ -3,12 +3,12 @@ import {
   type BuiltinTool,
   CATEGORY_LABEL,
   type ToolCategory,
-} from "@autoexcel/commands";
+} from "@smartdock/commands";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Commands",
-  description: "Every built-in AutoExcel tool, its one-word command and what it does.",
+  description: "Every built-in Smart Dock tool, its one-word command and what it does.",
 };
 
 const KIND: Record<BuiltinTool["action"]["kind"], string> = {
@@ -18,6 +18,8 @@ const KIND: Record<BuiltinTool["action"]["kind"], string> = {
   checkpoint: "Instant",
   macroWriter: "Uses AI",
   runMacro: "Asks first",
+  scheduleRefresh: "Instant",
+  record: "Instant",
 };
 
 /** Generated from packages/commands at build time, so the docs can't drift from the app. */

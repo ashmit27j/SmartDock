@@ -1,6 +1,6 @@
 # Third-party notices
 
-AutoExcel includes or is derived from the following open-source software. Full licence texts are kept with each dependency (`node_modules/*/LICENSE`, `~/.cargo/registry/*/LICENSE*`) and will be bundled with installers.
+Smart Dock includes or is derived from the following open-source software. Full licence texts are kept with each dependency (`node_modules/*/LICENSE`, `~/.cargo/registry/*/LICENSE*`) and will be bundled with installers.
 
 ## Shipped in Phase 0
 

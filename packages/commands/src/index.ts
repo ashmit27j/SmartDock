@@ -1,4 +1,4 @@
-import { type Plan, type Snapshot, validatePlan } from "@autoexcel/agent";
+import { type Plan, type Snapshot, validatePlan } from "@smartdock/agent";
 import { CommandError } from "./target";
 import type { BuiltinTool, ToolArgs } from "./tools";
 

@@ -1,6 +1,6 @@
 @import "tailwindcss";
-@import "@autoexcel/ui/tokens.css";
-@import "@autoexcel/ui/theme.css";
+@import "@smartdock/ui/tokens.css";
+@import "@smartdock/ui/theme.css";
 
 @source "../../../packages/ui/src";
 

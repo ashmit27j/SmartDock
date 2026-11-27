@@ -4,10 +4,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using AutoExcel.Bridge.Core;
+using SmartDock.Bridge.Core;
 using Excel = Microsoft.Office.Interop.Excel;
 
-namespace AutoExcel.Bridge.Ops;
+namespace SmartDock.Bridge.Ops;
 
 /// <summary>
 /// Macros (§5 security, §7.2 button type 3). Running VBA always needs a one-time
@@ -19,7 +19,7 @@ public static partial class VbaOps
 {
     private static readonly ConcurrentDictionary<string, (string digest, DateTime expires)> Tokens = new();
     private static readonly TimeSpan TokenLife = TimeSpan.FromMinutes(2);
-    public const string TempModule = "AutoExcelTemp";
+    public const string TempModule = "SmartDockTemp";
 
     public static void Register()
     {
@@ -137,7 +137,7 @@ public static partial class VbaOps
         var keep = c.P.Bool("keep") ?? false;
         try
         {
-            try { comp.Name = keep ? (c.P.Str("module") ?? "AutoExcelMacros") : TempModule; } catch (COMException) { }
+            try { comp.Name = keep ? (c.P.Str("module") ?? "SmartDockMacros") : TempModule; } catch (COMException) { }
             comp.CodeModule.AddFromString(code);
             try { c.App.Run($"'{wb.Name.Replace("'", "''")}'!{(string)comp.Name}.{sub}"); }
             catch (COMException ex) { throw new BridgeException("macro_failed", $"The macro stopped with an error: {ex.Message.Trim()}"); }

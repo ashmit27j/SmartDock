@@ -4,6 +4,7 @@ export { IconButton, type IconButtonProps } from "./IconButton";
 export { MicButton, type MicButtonProps, type MicState } from "./MicButton";
 export {
   applyTheme,
+  clearStoredTheme,
   isTheme,
   readStoredTheme,
   resolveTheme,

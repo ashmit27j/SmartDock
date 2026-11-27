@@ -1,4 +1,4 @@
-import { Button } from "@autoexcel/ui";
+import { Button } from "@smartdock/ui";
 import { TriangleAlert } from "lucide-react";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { crashes, overlay, shell } from "../lib/native";
@@ -54,7 +54,7 @@ export class CrashBoundary extends Component<{ children: ReactNode }, State> {
         >
           <p className="flex items-center gap-2 text-ui font-medium text-fg">
             <TriangleAlert className="size-4 text-danger" aria-hidden />
-            AutoExcel hit a problem and stopped this screen.
+            Smart Dock hit a problem and stopped this screen.
           </p>
           <p className="text-xs text-muted">
             Your workbook wasn't changed by this. Reload to carry on; anything already applied can

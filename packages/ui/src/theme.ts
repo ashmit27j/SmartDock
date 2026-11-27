@@ -34,3 +34,12 @@ export function applyTheme(theme: Theme, persist = true): void {
     // Storage can be unavailable (private mode, locked-down profile); the theme still applies.
   }
 }
+
+/** Forget the stored choice so the theme follows the system again. */
+export function clearStoredTheme(): void {
+  try {
+    window.localStorage.removeItem(THEME_STORAGE_KEY);
+  } catch {
+    // Nothing stored or storage unavailable: already following the system.
+  }
+}

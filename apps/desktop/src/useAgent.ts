@@ -12,6 +12,8 @@ import {
   type MacroDraft,
   modelView,
   needsConfirm,
+  OPS,
+  type OpSpec,
   type Plan,
   type PlanResult,
   planRisk,
@@ -20,6 +22,7 @@ import {
   type Role,
   repairPlan,
   route,
+  SHEETS_OPS,
   type Snapshot,
   type StepPreview,
   type StepResult,
@@ -33,7 +36,7 @@ import {
   verifyRun,
   withFallback,
   writeMacro,
-} from "@autoexcel/agent";
+} from "@smartdock/agent";
 import {
   type BuiltinTool,
   buildToolPlan,
@@ -44,11 +47,12 @@ import {
   TOOL_BY_ID,
   type ToolArgs,
   toolPrompt,
-} from "@autoexcel/commands";
+} from "@smartdock/commands";
 import {
   addButton,
   type ButtonTarget,
   bindVars,
+  chainFromRecording,
   dismissSuggestion,
   expandChain,
   fillTemplate,
@@ -58,10 +62,11 @@ import {
   type Pack,
   parseKeySequence,
   type Recipe,
+  type RecordedStep,
   recipeFromRequest,
   suggestButton,
   upsertRecipe,
-} from "@autoexcel/recipes";
+} from "@smartdock/recipes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bridge, secretFetch, shell } from "./lib/native";
 import {
@@ -72,6 +77,9 @@ import {
   saveHistory,
   saveLedger,
 } from "./lib/storage";
+
+const SHEETS_OPS_SET = new Set<string>(SHEETS_OPS);
+const OPS_ALL = OPS as unknown as OpSpec[];
 
 type VerifyError = { cell: string; error: string; formula?: string | null };
 
@@ -199,7 +207,17 @@ export function useAgent(
   ctx: AgentContext,
 ) {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
-  const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
+  // Run history is kept on disk only when the user chose that in setup (Settings → Privacy);
+  // otherwise it lives for this session (undo itself is journaled by the bridge).
+  const [history, setHistory] = useState<HistoryEntry[]>(() =>
+    ctx.prefs.saveHistory ? loadHistory() : [],
+  );
+  /** Steps captured by Record Steps (null when not recording). */
+  const [recording, setRecording] = useState<RecordedStep[] | null>(null);
+  const recordingRef = useRef(recording);
+  recordingRef.current = recording;
+  /** Scheduled Refresh: minutes between refreshes, null when off. */
+  const [refreshEvery, setRefreshEvery] = useState<number | null>(null);
   const [ledger, setLedger] = useState<UsageEntry[]>(() => loadLedger());
   /** A short status line under the pill (key sequence sent, button saved…). */
   const [notice, setNotice] = useState<string | null>(null);
@@ -215,6 +233,7 @@ export function useAgent(
   historyRef.current = history;
   /** Cost accumulated by the run in progress. */
   const runCost = useRef<number | null>(0);
+  const busyRef = useRef(false);
 
   useEffect(() => saveLedger(ledger), [ledger]);
   useEffect(() => {
@@ -263,11 +282,12 @@ export function useAgent(
     phase.kind === "thinking" ||
     phase.kind === "applying" ||
     (phase.kind === "chain" && phase.stage === "running");
+  busyRef.current = busy;
 
   const recordHistory = useCallback((update: (h: HistoryEntry[]) => HistoryEntry[]) => {
     setHistory((h) => {
       const next = update(h);
-      saveHistory(next);
+      if (ctxRef.current.prefs.saveHistory) saveHistory(next);
       historyRef.current = next;
       return next;
     });
@@ -381,7 +401,14 @@ export function useAgent(
         const planners = chain("planner");
         // A quick classification on the fast model only when one is set; keywords otherwise.
         const router = settingsRef.current.roles.composer ? chain("composer")[0] : undefined;
-        const { ops } = await route(request, { spec, router });
+        const routed = (await route(request, { spec, router })).ops;
+        // A Google Sheet supports a subset of operations: plan only with those.
+        const ops =
+          snap.app === "sheets"
+            ? (routed.some((o) => SHEETS_OPS_SET.has(o.op)) ? routed : OPS_ALL).filter((o) =>
+                SHEETS_OPS_SET.has(o.op),
+              )
+            : routed;
         const r = await planWithFallback(planners, request, forModel(snap), {
           spec,
           ops,
@@ -494,6 +521,44 @@ export function useAgent(
           setPhase({ kind: "macroPick", request, macros: res.result.macros });
           return;
         }
+        case "scheduleRefresh": {
+          const words = `${args.alias ?? ""} ${args.raw}`.toLowerCase();
+          setPhase({ kind: "idle" });
+          if (/\b(stop|off|cancel)\b/.test(words)) {
+            setRefreshEvery(null);
+            setNotice("Scheduled refresh stopped");
+            return;
+          }
+          const minutes = Math.min(Math.max(args.number ?? 15, 1), 24 * 60);
+          setRefreshEvery(minutes);
+          setNotice(`Refreshing all data every ${minutes} min · say “stop refreshing” to end it`);
+          return;
+        }
+        case "record": {
+          const words = `${args.alias ?? ""} ${args.raw}`.toLowerCase();
+          const steps = recordingRef.current;
+          setPhase({ kind: "idle" });
+          if (steps === null || /\bstart\b/.test(words)) {
+            setRecording([]);
+            setNotice("Recording · run your steps, then type or say “stop recording”");
+            return;
+          }
+          setRecording(null);
+          if (!steps.length) {
+            setNotice("Recording stopped · nothing was recorded");
+            return;
+          }
+          const name = /\bas\s+(.+)$/i.exec(args.raw)?.[1]?.trim();
+          const res = chainFromRecording(ctxRef.current.library, steps, name);
+          ctxRef.current.updateLibrary(() => res.lib);
+          setPhase({
+            kind: "answer",
+            request,
+            title: `Saved “${res.recipe.name}”`,
+            text: `${steps.length} step${steps.length > 1 ? "s" : ""}: ${steps.map((s) => s.label).join(" → ")}. It's on your toolbar now: one click replays it, and one Undo reverts the whole run.`,
+          });
+          return;
+        }
       }
     },
     [runDraft, planRequest, chain, writeMacroFlow],
@@ -595,6 +660,29 @@ export function useAgent(
     [planRequest, runTool],
   );
 
+  /** While Record Steps is on, remember what ran (the record/refresh controls aren't steps). */
+  const record = useCallback((step: RecordedStep) => {
+    if (recordingRef.current === null) return;
+    if (step.kind === "tool" && (step.tool === "record-steps" || step.tool === "scheduled-refresh"))
+      return;
+    setRecording((r) => (r === null || r.length >= 20 ? r : [...r, step]));
+  }, []);
+
+  // Scheduled Refresh: refresh all on a timer, skipped while a run is in progress.
+  useEffect(() => {
+    if (!refreshEvery) return;
+    const t = window.setInterval(() => {
+      if (busyRef.current) return;
+      void bridge
+        .call<{ result?: { note?: string } }>("workbook.refreshAll", {})
+        .then((r) => setNotice(r.result?.note ?? "Data refreshed"))
+        .catch((e) =>
+          setNotice(`Scheduled refresh failed: ${e instanceof Error ? e.message : String(e)}`),
+        );
+    }, refreshEvery * 60_000);
+    return () => window.clearInterval(t);
+  }, [refreshEvery]);
+
   /**
    * Text or voice → recipe / one-word command (no model) → otherwise Compose (clean, ground,
    * structure) → Confirm if needed → Plan. `prefetched` is a snapshot started when the mic opened.
@@ -622,11 +710,15 @@ export function useAgent(
         }
         const inv = findInvocation(request, ctxRef.current.library, source);
         if (inv) {
-          if (inv.target.kind === "recipe") await runRecipe(inv.target.recipe, inv.rest, snap);
+          if (inv.target.kind === "recipe") {
+            record({ kind: "recipe", id: inv.target.recipe.id, label: inv.target.recipe.name });
+            await runRecipe(inv.target.recipe, inv.rest, snap);
+          }
           return;
         }
         const cmd = parseCommand(request, snap);
         if (cmd) {
+          record({ kind: "tool", tool: cmd.tool.id, args: cmd.args.raw, label: request.trim() });
           await runTool(cmd.tool, cmd.args, snap, request);
           return;
         }
@@ -636,12 +728,13 @@ export function useAgent(
             `There's no command “/${word}”. Open the toolbar library to see what's available, or type the request without the slash.`,
           );
         }
+        record({ kind: "ai", prompt: request, label: request.trim().slice(0, 40) });
         await planRequest(request, snap, source, opts.heardMs);
       } catch (e) {
         fail(e, request);
       }
     },
-    [busy, fail, planRequest, runRecipe, runTool],
+    [busy, fail, planRequest, runRecipe, runTool, record],
   );
 
   /** A toolbar button: Tool Library tool or recipe, on the current selection. */
@@ -655,14 +748,18 @@ export function useAgent(
         setPhase({ kind: "thinking", request, stage: "reading" });
         const snap = await snapshot(bridge);
         if (!snap.workbook) throw new CommandError("Open a workbook in Excel first.");
-        if (target.kind === "tool")
+        if (target.kind === "tool") {
+          record({ kind: "tool", tool: target.tool.id, args: "", label: target.tool.name });
           await runTool(target.tool, { columns: [], raw: "" }, snap, request);
-        else await runRecipe(target.recipe, "", snap);
+        } else {
+          record({ kind: "recipe", id: target.recipe.id, label: target.recipe.name });
+          await runRecipe(target.recipe, "", snap);
+        }
       } catch (e) {
         fail(e, request);
       }
     },
-    [busy, runTool, runRecipe, fail],
+    [busy, runTool, runRecipe, fail, record],
   );
 
   const submitVars = useCallback(
@@ -1003,6 +1100,8 @@ export function useAgent(
     history,
     ledger,
     busy,
+    recording,
+    refreshEvery,
     notice,
     setNotice,
     submit,

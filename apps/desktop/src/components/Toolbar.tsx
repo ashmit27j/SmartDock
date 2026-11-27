@@ -1,12 +1,12 @@
-import { normalise, searchTools } from "@autoexcel/commands";
+import { normalise, searchTools } from "@smartdock/commands";
 import {
   type ButtonTarget,
   buttonLabel,
   type Library,
   resolveButton,
   type Toolbar as ToolbarT,
-} from "@autoexcel/recipes";
-import { cn, IconButton } from "@autoexcel/ui";
+} from "@smartdock/recipes";
+import { cn, IconButton } from "@smartdock/ui";
 import { iconFor } from "../lib/icons";
 
 /** The pill's toolbar slots (§7.1: 4–8 slots): the toolbar picked for this workbook. */

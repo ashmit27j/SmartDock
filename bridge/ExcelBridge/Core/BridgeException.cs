@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 
-namespace AutoExcel.Bridge.Core;
+namespace SmartDock.Bridge.Core;
 
 /// <summary>Error surfaced to the client as a JSON-RPC error with a stable <c>kind</c>.</summary>
 public sealed class BridgeException(string kind, string message, JsonNode? data = null) : Exception(message)

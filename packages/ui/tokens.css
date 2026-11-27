@@ -1,6 +1,6 @@
 /*
- * AutoExcel design tokens — single source of truth for the desktop app and website.
- * Values come from §8 of docs/AutoExcel-Implementation-Plan.md.
+ * Smart Dock design tokens — single source of truth for the desktop app and website.
+ * Values come from §8 of docs/SmartDock-Implementation-Plan.md.
  * Theme is selected with data-theme="dark" | "light" on <html>; light is the fallback.
  */
 

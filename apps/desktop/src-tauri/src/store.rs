@@ -1,6 +1,6 @@
 //! Settings file (Phase 6): the non-secret preferences that used to live only in webview
 //! `localStorage` — model settings, toolbars, history, usage — are kept in
-//! `%APPDATA%\dev.autoexcel.desktop\settings.json`, so they survive a WebView2 profile reset and
+//! `%APPDATA%\dev.smartdock.desktop\settings.json`, so they survive a WebView2 profile reset and
 //! can be backed up or removed with the app. API keys never go here (see `secrets.rs`).
 
 use std::path::PathBuf;

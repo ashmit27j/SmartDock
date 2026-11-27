@@ -4,19 +4,19 @@
     {
       "name": "website",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@autoexcel/website", "dev"],
+      "runtimeArgs": ["--filter", "@smartdock/website", "dev"],
       "port": 3000
     },
     {
       "name": "desktop-ui",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@autoexcel/desktop", "dev"],
+      "runtimeArgs": ["--filter", "@smartdock/desktop", "dev"],
       "port": 1420
     },
     {
       "name": "website-prod",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@autoexcel/website", "exec", "next", "start", "--port", "3001"],
+      "runtimeArgs": ["--filter", "@smartdock/website", "exec", "next", "start", "--port", "3001"],
       "port": 3001
     }
   ]

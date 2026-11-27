@@ -1,9 +1,10 @@
-//! AutoExcel desktop shell: a transparent, always-on-top overlay docked to Excel,
+//! Smart Dock desktop shell: a transparent, always-on-top overlay docked to Excel,
 //! toggled by a global hotkey, with a tray icon. Rust owns the ExcelBridge sidecar,
 //! model HTTP (with keys from Windows Credential Manager) and Excel window tracking.
 
 mod bridge;
 mod crash;
+mod google;
 mod keys;
 mod llm;
 mod secrets;
@@ -121,11 +122,11 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         true,
         None::<&str>,
     )?;
-    let quit = MenuItem::with_id(app, "quit", "Quit AutoExcel", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Smart Dock", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&toggle, &PredefinedMenuItem::separator(app)?, &quit])?;
 
     let mut tray = TrayIconBuilder::with_id("main")
-        .tooltip("AutoExcel")
+        .tooltip("Smart Dock")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -158,7 +159,7 @@ pub fn run() {
         // Second launch just brings the existing overlay forward.
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             show_pill(app);
-            // `autoexcel://install?...` clicked while we're running: hand it to the UI.
+            // `smartdock://install?...` clicked while we're running: hand it to the UI.
             if let Some(link) = shell::find_link(argv) {
                 shell::deliver(app, link);
             }
@@ -198,6 +199,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             bridge::bridge_call,
             llm::llm_fetch,
+            google::google_status,
+            google::google_connect,
+            google::google_disconnect,
+            google::google_sheets_fetch,
             secrets::secret_set,
             secrets::secret_has,
             secrets::secret_delete,
@@ -216,6 +221,7 @@ pub fn run() {
             shell::deep_link_take,
             shell::save_export,
             shell::reveal_path,
+            shell::open_url,
             store::store_load,
             store::store_set,
             crash::crash_record,
@@ -250,7 +256,7 @@ pub fn run() {
                 if let Err(err) = handle.global_shortcut().register(shortcut) {
                     // Another app may own the hotkey; tray and buttons still work.
                     log::warn!("could not register {name}: {err}");
-                    eprintln!("AutoExcel: could not register {name}: {err}");
+                    eprintln!("Smart Dock: could not register {name}: {err}");
                 }
             }
             build_tray(handle)?;
@@ -266,7 +272,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("error while building AutoExcel")
+        .expect("error while building Smart Dock")
         .run(|app, event| {
             // `app.exit` ends the process without dropping state: stop ExcelBridge explicitly so
             // quitting (or the uninstaller closing us) never leaves an orphan bridge behind.

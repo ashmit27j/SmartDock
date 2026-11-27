@@ -3,14 +3,14 @@ import {
   migrateSettings,
   pruneLedger,
   type UsageEntry,
-} from "@autoexcel/agent";
-import { type Library, migrateLibrary } from "@autoexcel/recipes";
+} from "@smartdock/agent";
+import { type Library, migrateLibrary } from "@smartdock/recipes";
 
 import { invoke } from "@tauri-apps/api/core";
 import { inTauri } from "./native";
 
 // Non-secret preferences only. API keys live in Windows Credential Manager (see native.ts).
-// In the desktop app they are kept in %APPDATA%\dev.autoexcel.desktop\settings.json (Rust:
+// In the desktop app they are kept in %APPDATA%\dev.smartdock.desktop\settings.json (Rust:
 // store.rs), loaded once by `initStorage` before the UI renders; the browser preview (and a
 // failed load) falls back to localStorage.
 
@@ -136,6 +136,11 @@ export function saveHistory(entries: HistoryEntry[]): void {
   write(HISTORY_KEY, entries.slice(0, 50));
 }
 
+/** Forget saved request history (when the user turns history off). */
+export function clearHistory(): void {
+  write(HISTORY_KEY, []);
+}
+
 /** Chosen microphone id, or null for the system default. */
 export function loadMicDevice(): string | null {
   return read<string | null>(MIC_KEY, null);
@@ -165,6 +170,11 @@ export interface Prefs {
   updateCheck: boolean;
   /** Last update check (ISO time). */
   lastUpdateCheck?: string;
+  /**
+   * Keep the request history on this PC across restarts (chosen in setup). Off by default: only
+   * toolbars, recipes and settings are saved; history lasts for the session.
+   */
+  saveHistory: boolean;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -172,6 +182,7 @@ export const DEFAULT_PREFS: Prefs = {
   onboarded: false,
   crashReports: false,
   updateCheck: true,
+  saveHistory: false,
 };
 
 export function loadPrefs(): Prefs {

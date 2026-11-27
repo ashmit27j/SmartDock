@@ -20,9 +20,9 @@ const root = resolve(here, "..", "..", "..");
 const project = join(root, "bridge", "ExcelBridge", "ExcelBridge.csproj");
 const destDir = join(here, "..", "src-tauri", "resources", "bridge");
 const dest = join(destDir, "ExcelBridge.exe");
-const version = process.env.AUTOEXCEL_VERSION ?? "0.1.0";
+const version = process.env.SMARTDOCK_VERSION ?? "0.1.0";
 
-const work = mkdtempSync(join(tmpdir(), "autoexcel-bridge-"));
+const work = mkdtempSync(join(tmpdir(), "smartdock-bridge-"));
 try {
   const out = join(work, "publish");
   execFileSync(

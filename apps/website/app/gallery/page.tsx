@@ -7,7 +7,7 @@ import { RECIPES_REPO_URL } from "@/site";
 export const metadata: Metadata = {
   title: "Recipes & toolbars gallery",
   description:
-    "Ready-made AutoExcel toolbars and recipes. Install with one click; the app shows what's inside before anything changes.",
+    "Ready-made Smart Dock toolbars and recipes. Install with one click; the app shows what's inside before anything changes.",
 };
 
 function PackCard({ p }: { p: GalleryPack }) {
@@ -56,12 +56,12 @@ function PackCard({ p }: { p: GalleryPack }) {
           Install in app<span className="sr-only">: {p.pack.name}</span>
         </a>
         <a
-          href={`/packs/${p.slug}.aetoolbar`}
+          href={`/packs/${p.slug}.sdtoolbar`}
           download
           className="inline-flex h-8 items-center gap-1.5 rounded-control border border-border px-3 text-sm text-fg hover:bg-surface-2"
         >
           <Download className="size-3.5" aria-hidden />
-          .aetoolbar<span className="sr-only"> file for {p.pack.name}</span>
+          .sdtoolbar<span className="sr-only"> file for {p.pack.name}</span>
         </a>
       </div>
     </article>
@@ -77,7 +77,7 @@ export default function Gallery() {
       <PageHead
         eyebrow="Gallery"
         title="Toolbars and recipes, ready to install."
-        lead="“Install in app” opens AutoExcel, which shows you every button and recipe in the pack before adding it. Nothing runs on install."
+        lead="“Install in app” opens Smart Dock, which shows you every button and recipe in the pack before adding it. Nothing runs on install."
       />
       <Section id="community" title="Community packs">
         <div className="grid gap-4 md:grid-cols-2">
@@ -101,7 +101,7 @@ export default function Gallery() {
         <div className="prose-ae">
           <ol>
             <li>
-              In AutoExcel open <strong>Toolbars &amp; tools → Share → Export .aetoolbar</strong>.
+              In Smart Dock open <strong>Toolbars &amp; tools → Share → Export .sdtoolbar</strong>.
             </li>
             <li>
               Add the file to <a href={RECIPES_REPO_URL}>the gallery folder</a> in a pull request.
@@ -112,9 +112,9 @@ export default function Gallery() {
             </li>
           </ol>
           <p>
-            Nothing installs without you seeing it first. If “Install in app” does nothing,
-            AutoExcel isn't installed yet (or was installed before version 0.1) — download the{" "}
-            <code>.aetoolbar</code> file and use Import instead.
+            Nothing installs without you seeing it first. If “Install in app” does nothing, Smart
+            Dock isn't installed yet (or was installed before version 0.1) — download the{" "}
+            <code>.sdtoolbar</code> file and use Import instead.
           </p>
         </div>
       </Section>

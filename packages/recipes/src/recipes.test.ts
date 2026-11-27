@@ -200,7 +200,7 @@ describe("packs", () => {
     expect(() =>
       parsePack(
         JSON.stringify({
-          format: "autoexcel-toolbar",
+          format: "smartdock-toolbar",
           version: 1,
           name: "x",
           toolbars: [{ id: "a", name: "A", buttons: ["missing"] }],
@@ -208,7 +208,7 @@ describe("packs", () => {
       ),
     ).toThrow(/isn't in the pack/);
     const macroPack = {
-      format: "autoexcel-toolbar",
+      format: "smartdock-toolbar",
       version: 1,
       name: "M",
       toolbars: [{ id: "m", name: "M", buttons: ["m1"] }],
@@ -222,12 +222,12 @@ describe("packs", () => {
   it("deep links round-trip and only allow https URLs", () => {
     const pack = STARTER_PACKS[2]!;
     const link = packLink(pack);
-    expect(link.startsWith("autoexcel://install?pack=")).toBe(true);
+    expect(link.startsWith("smartdock://install?pack=")).toBe(true);
     expect(parseDeepLink(link)).toEqual({ pack });
-    expect(parseDeepLink("autoexcel://install?url=https://example.com/a.aetoolbar")).toEqual({
-      url: "https://example.com/a.aetoolbar",
+    expect(parseDeepLink("smartdock://install?url=https://example.com/a.sdtoolbar")).toEqual({
+      url: "https://example.com/a.sdtoolbar",
     });
-    expect(() => parseDeepLink("autoexcel://install?url=http://example.com/a")).toThrow(PackError);
+    expect(() => parseDeepLink("smartdock://install?url=http://example.com/a")).toThrow(PackError);
     expect(parseDeepLink("https://example.com")).toBeNull();
   });
 });
@@ -262,5 +262,34 @@ describe("key sequences", () => {
     expect(parseKeySequence("F2 then Enter").map((c) => c.key)).toEqual(["F2", "Enter"]);
     expect(() => parseKeySequence("Ctrl+Banana")).toThrow(/Unknown key/);
     expect(() => parseKeySequence("Win+L")).toThrow(/locks/);
+  });
+});
+
+describe("record steps → chain", () => {
+  it("turns a recording into a chain button with step recipes", async () => {
+    const { chainFromRecording, defaultLibrary, expandChain } = await import("./index");
+    const lib = defaultLibrary();
+    const { lib: next, recipe } = chainFromRecording(
+      lib,
+      [
+        { kind: "tool", tool: "trim", args: "", label: "Trim" },
+        { kind: "tool", tool: "dedupe", args: "by email", label: "dedupe by email" },
+        { kind: "ai", prompt: "highlight overdue invoices in red", label: "highlight overdue" },
+      ],
+      "Month-end clean",
+    );
+    expect(recipe.type).toBe("chain");
+    expect(recipe.name).toBe("Month-end clean");
+    const steps = expandChain(next, recipe);
+    expect(steps).toHaveLength(3);
+    expect(steps[0]?.kind).toBe("tool");
+    expect(steps[1]?.kind === "recipe" && steps[1].recipe.type).toBe("builtin");
+    expect(steps[2]?.kind === "recipe" && steps[2].recipe.type).toBe("ai");
+    expect(next.toolbars.find((t) => t.id === next.active)?.buttons).toContain(recipe.id);
+  });
+
+  it("refuses an empty recording", async () => {
+    const { chainFromRecording, defaultLibrary } = await import("./index");
+    expect(() => chainFromRecording(defaultLibrary(), [])).toThrow(/Nothing was recorded/);
   });
 });

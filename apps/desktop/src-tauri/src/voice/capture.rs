@@ -73,7 +73,7 @@ impl Recorder {
         let buf = buffer.clone();
 
         let thread = std::thread::Builder::new()
-            .name("autoexcel-mic".into())
+            .name("smartdock-mic".into())
             .spawn(move || -> Result<(), String> {
                 let opened = open_stream(device_id.as_deref(), buf, on_level);
                 let stream = match opened {

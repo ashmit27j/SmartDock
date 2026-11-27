@@ -1,13 +1,13 @@
 export const metadata = {
   title: "Macro safety",
-  description: "How AutoExcel writes, shows and runs VBA macros, and what it will never do.",
+  description: "How Smart Dock writes, shows and runs VBA macros, and what it will never do.",
 };
 
 <div className="prose-ae">
 
 # Macro safety
 
-VBA can do anything your Windows user can do, so AutoExcel treats macros differently from
+VBA can do anything your Windows user can do, so Smart Dock treats macros differently from
 everything else.
 
 ## What always happens
@@ -17,7 +17,7 @@ everything else.
 - **Risky calls are flagged** on that card: `Shell`, `Kill`, file and registry access,
   `CreateObject`, network calls, `SendKeys` and similar.
 - **A safety copy comes first.** Before a macro runs, the workbook is saved as a checkpoint in
-  `%LOCALAPPDATA%\AutoExcel\checkpoints`, because macros clear Excel's own undo.
+  `%LOCALAPPDATA%\Smart Dock\checkpoints`, because macros clear Excel's own undo.
 - **Nothing auto-runs.** Macros from a workbook are only run when you pick one; installing a
   pack never runs anything.
 
@@ -35,7 +35,7 @@ button — stored with the recipe, not in your workbook.
 ## Excel settings
 
 Listing or inserting VBA needs **File → Options → Trust Center → Trust Center Settings → Macro
-Settings → Trust access to the VBA project object model**. AutoExcel tells you when it's needed
+Settings → Trust access to the VBA project object model**. Smart Dock tells you when it's needed
 and never changes the setting for you. Running a macro that's already in a workbook doesn't
 need it.
 

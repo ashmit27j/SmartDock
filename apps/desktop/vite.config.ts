@@ -11,7 +11,11 @@ const tauriConf = JSON.parse(
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   clearScreen: false,
-  define: { __APP_VERSION__: JSON.stringify(tauriConf.version) },
+  define: {
+    __APP_VERSION__: JSON.stringify(tauriConf.version),
+    // owner/name of the public GitHub repo (feedback issues, docs links); set at release time.
+    __APP_REPO__: JSON.stringify(process.env.SMARTDOCK_REPO ?? "smartdock/smartdock"),
+  },
   server: {
     port: 1420,
     strictPort: true,

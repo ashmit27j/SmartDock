@@ -1,16 +1,17 @@
-import { type AgentSettings, type Snapshot, snapshot } from "@autoexcel/agent";
-import { type Library, PackError, parseDeepLink, parsePack, toolbarFor } from "@autoexcel/recipes";
+import { type AgentSettings, type Snapshot, snapshot } from "@smartdock/agent";
+import { type Library, PackError, parseDeepLink, parsePack, toolbarFor } from "@smartdock/recipes";
 import {
   applyTheme,
+  clearStoredTheme,
   cn,
   IconButton,
   MicButton,
   readStoredTheme,
   systemTheme,
   type Theme,
-} from "@autoexcel/ui";
+} from "@smartdock/ui";
 import { listen } from "@tauri-apps/api/event";
-import { Blocks, GripVertical, History, Moon, Settings2, Sun, X } from "lucide-react";
+import { Blocks, GripVertical, History, RefreshCw, Settings2, X } from "lucide-react";
 import {
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -20,6 +21,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { Feedback } from "./components/Feedback";
+import { GoogleSheets } from "./components/GoogleSheets";
 import { HistoryView } from "./components/HistoryView";
 import { LibraryView } from "./components/LibraryView";
 import { Onboarding } from "./components/Onboarding";
@@ -39,6 +42,7 @@ import {
   updates,
 } from "./lib/native";
 import {
+  clearHistory,
   loadLibrary,
   loadPrefs,
   loadSettings,
@@ -59,6 +63,8 @@ type Status = {
   state: "ok" | "noWorkbook" | "noExcel" | "error";
   text: string;
   workbook?: string | null;
+  /** "2016" | "2019" | "2021" | "365", probed by the bridge. */
+  tier?: string;
 };
 
 const STATUS_COLOR: Record<Status["state"], string> = {
@@ -74,7 +80,7 @@ const VIEW_LABEL: Record<Exclude<View, null>, string> = {
   settings: "Settings",
   library: "Toolbars and tools",
   commands: "Commands",
-  welcome: "Set up AutoExcel",
+  welcome: "Set up Smart Dock",
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -86,13 +92,26 @@ function useExcelStatus(): Status {
     const check = async () => {
       if (document.visibilityState === "hidden") return;
       try {
-        const s = await bridge.call<{ excel: string; workbook?: string | null }>("bridge.status");
+        const s = await bridge.call<{
+          excel: string;
+          workbook?: string | null;
+          app?: string;
+          features?: { tier?: string };
+        }>("bridge.status");
         if (!alive) return;
         setStatus(
           s.excel !== "running"
             ? { state: "noExcel", text: "Excel isn't running" }
             : s.workbook
-              ? { state: "ok", text: `Connected to ${s.workbook}`, workbook: s.workbook }
+              ? {
+                  state: "ok",
+                  text:
+                    s.app === "sheets"
+                      ? `Google Sheet: ${s.workbook}`
+                      : `Connected to ${s.workbook}${s.features?.tier ? ` · Excel ${s.features.tier}` : ""}`,
+                  workbook: s.workbook,
+                  tier: s.features?.tier,
+                }
               : { state: "noWorkbook", text: "Excel is open, but no workbook" },
         );
       } catch (e) {
@@ -134,12 +153,16 @@ export function Pill() {
   }, []);
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
   const updatePrefs = useCallback((p: Prefs) => {
-    setPrefs(p);
+    setPrefs((old) => {
+      if (old.saveHistory && !p.saveHistory) clearHistory();
+      return p;
+    });
     savePrefs(p);
   }, []);
   const agent = useAgent(settings, updateSettings, { library, updateLibrary, prefs });
   const status = useExcelStatus();
   const toolbar = toolbarFor(library, status.workbook);
+  const excelTier = status.tier;
   const { phase, undo, reset, showInstall, showError } = agent;
   const [cmdIndex, setCmdIndex] = useState(-1);
   const slash = text.trimStart().startsWith("/") && !agent.busy;
@@ -218,7 +241,7 @@ export function Pill() {
     return () => window.removeEventListener("focus", focusInput);
   }, []);
 
-  // autoexcel://install?… (website gallery): confirm in the panel before anything changes.
+  // smartdock://install?… (website gallery): confirm in the panel before anything changes.
   useEffect(() => {
     const handle = async (link: string) => {
       try {
@@ -267,12 +290,6 @@ export function Pill() {
       void off.then((f) => f());
     };
   }, [undo]);
-
-  const toggleTheme = () => {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    applyTheme(next);
-    setTheme(next);
-  };
 
   const chooseCommand = (insert: string) => {
     setText(insert);
@@ -360,9 +377,9 @@ export function Pill() {
               onChange={(e) => setText(e.target.value)}
               onKeyDown={onInputKey}
               placeholder={
-                agent.notice ?? (agent.busy ? "Working…" : "Ask AutoExcel, or type / for commands")
+                agent.notice ?? (agent.busy ? "Working…" : "Type a request, or / for commands")
               }
-              aria-label="Request for AutoExcel"
+              aria-label="Request for Smart Dock"
               aria-autocomplete="list"
               spellCheck={false}
               disabled={agent.busy}
@@ -373,6 +390,29 @@ export function Pill() {
             />
           )}
         </form>
+
+        {agent.recording !== null && (
+          <button
+            type="button"
+            onClick={() => void agent.submit("stop recording")}
+            title="Recording steps. Click to stop and save them as a button."
+            className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-danger/40 px-2 text-[11px] font-medium text-danger focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <span
+              aria-hidden
+              className="size-2 animate-pulse rounded-full bg-danger motion-reduce:animate-none"
+            />
+            REC {agent.recording.length}
+          </button>
+        )}
+        {agent.refreshEvery !== null && (
+          <IconButton
+            label={`Refreshing every ${agent.refreshEvery} min. Click to stop.`}
+            onClick={() => void agent.submit("stop refreshing")}
+          >
+            <RefreshCw className="size-4 text-accent" aria-hidden />
+          </IconButton>
+        )}
 
         <div aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
         <Toolbar
@@ -427,18 +467,6 @@ export function Pill() {
           <header className="flex h-9 shrink-0 items-center justify-between border-b border-border px-3">
             <h2 className="truncate text-xs font-medium text-muted">{heading}</h2>
             <div className="flex items-center">
-              {view === "settings" && (
-                <IconButton
-                  label={theme === "dark" ? "Switch to white theme" : "Switch to dark gray theme"}
-                  onClick={toggleTheme}
-                >
-                  {theme === "dark" ? (
-                    <Sun className="size-4" aria-hidden />
-                  ) : (
-                    <Moon className="size-4" aria-hidden />
-                  )}
-                </IconButton>
-              )}
               <IconButton label="Close panel" onClick={closePanel} disabled={agent.busy}>
                 <X className="size-4" aria-hidden />
               </IconButton>
@@ -499,6 +527,12 @@ export function Pill() {
                     onChanged={() => void voiceIn.refresh()}
                   />
                 </section>
+                <section aria-labelledby="settings-sheets">
+                  <h3 id="settings-sheets" className="mb-2 text-xs font-medium text-fg">
+                    Google Sheets <span className="font-normal text-muted">(beta)</span>
+                  </h3>
+                  <GoogleSheets />
+                </section>
                 <section aria-labelledby="settings-privacy">
                   <h3 id="settings-privacy" className="mb-2 text-xs font-medium text-fg">
                     Privacy
@@ -509,7 +543,27 @@ export function Pill() {
                   <h3 id="settings-about" className="mb-2 text-xs font-medium text-fg">
                     About &amp; updates
                   </h3>
+                  <ThemeChoice
+                    theme={theme}
+                    onTheme={(t) => {
+                      if (t === "system") {
+                        clearStoredTheme();
+                        const sys = systemTheme();
+                        applyTheme(sys, false);
+                        setTheme(sys);
+                      } else {
+                        applyTheme(t);
+                        setTheme(t);
+                      }
+                    }}
+                  />
                   <AboutSettings prefs={prefs} onPrefs={updatePrefs} />
+                </section>
+                <section aria-labelledby="settings-feedback">
+                  <h3 id="settings-feedback" className="mb-2 text-xs font-medium text-fg">
+                    Send feedback <span className="font-normal text-muted">(beta)</span>
+                  </h3>
+                  <Feedback excel={status.state === "ok" ? excelTier : undefined} />
                   <button
                     type="button"
                     onClick={() => setView("welcome")}
@@ -581,6 +635,40 @@ function VoiceHud({
             : "Listening… release (or tap again) to send · Esc cancels"
           : "Transcribing on this PC…"}
       </span>
+    </div>
+  );
+}
+
+/** Appearance (moved out of the pill: the pill keeps only what you use while working). */
+function ThemeChoice({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme | "system") => void }) {
+  const stored = readStoredTheme();
+  const current: Theme | "system" = stored ?? "system";
+  const options: { id: Theme | "system"; label: string }[] = [
+    { id: "system", label: "Match Windows" },
+    { id: "light", label: "Light" },
+    { id: "dark", label: "Dark" },
+  ];
+  return (
+    <div role="radiogroup" aria-label="Theme" className="mb-2 flex items-center gap-1 px-1">
+      <span className="mr-1 text-ui text-fg">Theme</span>
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          role="radio"
+          aria-checked={current === o.id}
+          data-theme-now={theme}
+          onClick={() => onTheme(o.id)}
+          className={cn(
+            "rounded-full border px-2.5 py-0.5 text-xs focus-visible:outline-2 focus-visible:outline-accent",
+            current === o.id
+              ? "border-accent bg-accent-subtle text-fg"
+              : "border-border text-muted hover:text-fg",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }

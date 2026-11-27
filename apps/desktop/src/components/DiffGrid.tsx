@@ -1,4 +1,4 @@
-import { cn } from "@autoexcel/ui";
+import { cn } from "@smartdock/ui";
 
 type Cell = string | number | boolean | null;
 

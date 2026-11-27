@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace AutoExcel.Bridge.Core;
+namespace SmartDock.Bridge.Core;
 
 /// <summary>Single STA thread that owns every Excel COM call (COM objects are apartment-bound).</summary>
 public sealed class StaWorker : IDisposable
